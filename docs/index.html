@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nifty intraday paper</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1b2230;--muted:#667085;--line:#e3e6ec;--gain:#157f4a;--loss:#c23a2b;--gain-bg:#dff3e7;--loss-bg:#f9e0dc;--accent:#2457c5;--warn:#b26a00;--warn-bg:#fdf0d5;--neutral:#d9dde5}
+@media (prefers-color-scheme:dark){:root{--bg:#10141b;--card:#171c25;--text:#e8ebf0;--muted:#98a2b3;--line:#2a3140;--gain:#4cc38a;--loss:#ff7b6b;--gain-bg:#16352a;--loss-bg:#3d2320;--accent:#7ba4ff;--warn:#f0b04a;--warn-bg:#3a2d12;--neutral:#2b3342}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:14px}
+h1{font-size:19px;margin:0;font-weight:650}
+h2{font-size:14px;margin:0 0 10px;font-weight:650}
+.sub{color:var(--muted);font-size:12.5px}
+.chip{padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--neutral);margin-left:auto}
+.chip.on{background:var(--gain-bg);color:var(--gain)}.chip.bad{background:var(--loss-bg);color:var(--loss)}.chip.warn{background:var(--warn-bg);color:var(--warn)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;min-width:0}
+.kpis .card{margin:0}
+.kpi .l{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.kpi .v{font-size:22px;font-weight:650;font-variant-numeric:tabular-nums}
+.gain{color:var(--gain)}.loss{color:var(--loss)}
+.tblwrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:600;font-size:12px}
+th:first-child,td:first-child{text-align:left}
+.tag{display:inline-block;padding:1px 8px;border-radius:6px;font-size:11.5px;font-weight:700}
+.tag.CALL{background:var(--gain-bg);color:var(--gain)}.tag.PUT{background:var(--loss-bg);color:var(--loss)}
+.chartbox{position:relative;height:250px}
+.note{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:8px 10px;margin-bottom:10px}
+ul{margin:0;padding-left:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>Nifty intraday paper test</h1><div class="sub" id="updated">loading…</div></div>
+    <span class="chip" id="status"></span>
+  </header>
+  <div id="problems"></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="card"><h2>Latest candle and levels</h2><div class="tblwrap" id="levels"></div><div class="sub" id="today" style="margin-top:8px"></div></div>
+  <div class="card"><h2>Buy and sell log</h2><div class="tblwrap" id="trades"></div>
+    <div class="sub" style="margin-top:8px">Times are candle closes (IST). "Model" premiums are calculated, not quoted. Add the premiums you actually saw to <b>data/real_fills.csv</b>.</div></div>
+  <div class="card"><h2>Forward test: running total (₹)</h2><div class="chartbox"><canvas id="fwd"></canvas></div></div>
+  <div class="card"><h2>Backtest (modelled, for comparison)</h2><div class="sub" id="btinfo"></div>
+    <div class="chartbox"><canvas id="bt"></canvas></div><div class="tblwrap" id="btyear"></div><div class="tblwrap" id="btstress" style="margin-top:10px"></div></div>
+  <div class="card"><h2>Rules (fixed before the forward test)</h2><ul id="rules"></ul></div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const rs = v => v == null ? "–" : (v < 0 ? "-" : "+") + "₹" + Math.abs(Math.round(v)).toLocaleString("en-IN");
+const cls = v => v == null ? "" : v < 0 ? "loss" : "gain";
+const money = v => `<span class="${cls(v)}">${rs(v)}</span>`;
+const table = (head, rows) => `<table><thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+function line(id, labels, data){
+  if (!window.Chart) { $(id).parentNode.textContent = "Chart library did not load."; return; }
+  const css = getComputedStyle(document.documentElement);
+  new Chart($(id), {type:"line", data:{labels, datasets:[{data, borderColor:css.getPropertyValue("--accent"), borderWidth:2, pointRadius:0}]},
+    options:{maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{ticks:{color:css.getPropertyValue("--muted"), maxTicksLimit:8}, grid:{display:false}},
+    y:{ticks:{color:css.getPropertyValue("--muted")}, grid:{color:css.getPropertyValue("--line")}}}}});
+}
+const load = f => fetch(f + "?t=" + Date.now()).then(r => { if (!r.ok) throw new Error(f + " not found"); return r.json(); });
+
+load("data.json").then(d => {
+  $("updated").textContent = `Updated ${d.updated} · forward test from ${d.forward_start}`;
+  const s = $("status"); s.textContent = d.status + (d.why ? " · " + d.why : "");
+  s.className = "chip " + ({RUNNING:"on", REVIEW:"warn", STOP:"bad"}[d.status] || "");
+  $("problems").innerHTML = d.problems.map(p => `<div class="note">${esc(p)}</div>`).join("");
+  const t = d.totals;
+  const k = [["Total (real where entered)", money(t.total)], ["Modelled total", money(t.model_total)], ["Trades", t.trades],
+    ["Won", t.win_pct == null ? "–" : Math.round(t.win_pct) + "%"], ["Worst fall", money(t.worst_fall)],
+    ["Real fills entered", t.real_count ? `${t.real_count}: ${money(t.real_total)} <span class="sub">vs model ${rs(t.model_total_same_trades)}</span>` : "none yet"]];
+  $("kpis").innerHTML = k.map(([l, v]) => `<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div></div>`).join("");
+  const L = d.levels;
+  $("levels").innerHTML = L ? table(["Candle","Close","Trend","RSI","R1","S1","Upper band","Lower band","SuperTrend"],
+    [[esc(L.time), L.close, L.trend, L.rsi, L.r1, L.s1, L.bb_up, L.bb_lo, L.st_line]]) : "No data yet.";
+  $("today").innerHTML = d.today.length ? "Today so far (not yet in the ledger): " + d.today.map(x =>
+    `<span class="tag ${x.side}">${x.side}</span> ${x.strike} in at ${esc(x.entry_time.slice(11))}, ${x.status === "OPEN" ? "OPEN" : "out at " + esc(x.exit_time.slice(11))} ${money(x.model_pnl)}`).join(" · ") : "";
+  const rows = d.trades.slice().reverse().map(x => [esc(x.date), `<span class="tag ${x.side}">${x.side}</span>`, x.strike, esc(x.expiry),
+    `${esc(x.entry_time.slice(11))} @ ${x.entry_index}`, `${esc(x.exit_time.slice(11))} @ ${x.exit_index}`, esc(x.reason),
+    `${x.model_entry} → ${x.model_exit}`, money(x.model_pnl), x.real_entry == null ? "–" : `${x.real_entry} → ${x.real_exit}`, money(x.real_pnl), `<span class="sub">${esc(x.trade_id)}</span>`]);
+  $("trades").innerHTML = rows.length ? table(["Date","Side","Strike","Expiry","Buy","Sell","Why sold","Model premium","Model ₹","Your premium","Your ₹","Trade id"], rows) : "No trades recorded yet.";
+  let run = 0; line("fwd", d.trades.map(x => x.date), d.trades.map(x => run += (x.real_pnl ?? x.model_pnl)));
+  const c = d.config;
+  $("rules").innerHTML = [
+    "5-minute candles, acting only on a candle close.",
+    "CALL: SuperTrend(10,3) up, RSI(14) above 70, close above pivot R1 and above the upper Bollinger band (20,2). PUT: the reverse, with RSI below 30, S1 and the lower band.",
+    `Current-week option ${c.strike_itm_points} points in the money, one lot of ${c.lot_size}.`,
+    "Exit when SuperTrend flips, or at 15:15. No entry after 15:00.",
+    "No trade on expiry day. No 200 EMA filter.",
+    `Up to ${c.max_trades_per_day} trades a day after failed ones; stop for the day after a winner.`,
+    `Stop the test if the total loss reaches ₹${c.stop_if_loss_reaches.toLocaleString("en-IN")}. Review after ${c.review_after_trades} trades.`
+  ].map(x => `<li>${esc(x)}</li>`).join("");
+}).catch(e => { $("updated").textContent = "Could not load data.json: " + e.message; });
+
+load("backtest.json").then(b => {
+  const s = b.summary;
+  $("btinfo").innerHTML = `${esc(b.from)} to ${esc(b.to)} · ${s.trades} trades · won ${s.win_pct}% · total ${money(s.total)} · worst fall ${money(s.worst_fall)} · ${s.losses_in_a_row} losses in a row at worst · ${b.months_up} of ${b.months} months up`;
+  line("bt", b.equity.map(x => x[0]), b.equity.map(x => x[1]));
+  $("btyear").innerHTML = table(["Year","Trades","Won","Calls","Puts","Total"], b.yearly.map(y => [y.year, y.trades, y.win_pct + "%", money(y.calls), money(y.puts), money(y.total)]));
+  $("btstress").innerHTML = table(["If…","Total"], b.stress.map(x => [esc(x.case), money(x.total)]));
+}).catch(e => { $("btinfo").textContent = "Run backtest.py to create backtest.json."; });
+</script>
+</body>
+</html>

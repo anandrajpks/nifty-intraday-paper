@@ -1,0 +1,53 @@
+//@version=6
+// Live signals for the paper test. Use on a 5-minute NIFTY index chart. It places no orders.
+// Not yet run inside TradingView. Weekly expiry is taken as Tuesday; on a holiday week set it by hand.
+indicator("Nifty intraday paper signals", overlay = true, max_labels_count = 500)
+
+itm      = input.int(200, "Points in the money")
+maxDay   = input.int(5, "Max trades per day")
+stopWin  = input.bool(true, "Stop for the day after a winning trade")
+skipExp  = input.bool(true, "Skip expiry day (Tuesday)")
+
+[st, dir] = ta.supertrend(3.0, 10)          // TradingView: dir < 0 means uptrend
+rsi = ta.rsi(close, 14)
+mid = ta.sma(close, 20)
+dev = 2 * ta.stdev(close, 20)
+[dh, dl, dc] = request.security(syminfo.tickerid, "D", [high[1], low[1], close[1]], lookahead = barmerge.lookahead_on)
+pp = (dh + dl + dc) / 3
+r1 = 2 * pp - dl
+s1 = 2 * pp - dh
+
+plot(st, "SuperTrend", color = dir < 0 ? color.green : color.red)
+plot(r1, "R1", color = color.orange, style = plot.style_linebr)
+plot(s1, "S1", color = color.orange, style = plot.style_linebr)
+plot(mid + dev, "Upper band", color = color.gray)
+plot(mid - dev, "Lower band", color = color.gray)
+
+closeHM = hour(time_close, "Asia/Kolkata") * 100 + minute(time_close, "Asia/Kolkata")
+var int side = 0
+var float entry = na
+var int count = 0
+var bool won = false
+if timeframe.change("D")
+    side := 0
+    count := 0
+    won := false
+
+if barstate.isconfirmed
+    if side != 0 and ((side == 1 and dir > 0) or (side == -1 and dir < 0) or closeHM >= 1515)
+        pts = side * (close - entry)
+        won := won or pts > 0
+        label.new(bar_index, side == 1 ? high : low, "SELL " + str.tostring(pts, "#.#") + " pts", style = side == 1 ? label.style_label_down : label.style_label_up, color = color.gray, textcolor = color.white)
+        alert("SELL (exit). Index move " + str.tostring(pts, "#.#") + " points", alert.freq_once_per_bar_close)
+        side := 0
+    else if side == 0 and closeHM <= 1500 and count < maxDay and not (stopWin and won) and not (skipExp and dayofweek(time, "Asia/Kolkata") == dayofweek.tuesday)
+        isCall = dir < 0 and rsi > 70 and close > r1 and close > mid + dev
+        isPut = dir > 0 and rsi < 30 and close < s1 and close < mid - dev
+        if isCall or isPut
+            side := isCall ? 1 : -1
+            entry := close
+            count += 1
+            strike = math.round(close / 50) * 50 - side * itm
+            txt = "BUY " + str.tostring(strike, "#") + (isCall ? " CE" : " PE")
+            label.new(bar_index, isCall ? low : high, txt, style = isCall ? label.style_label_up : label.style_label_down, color = isCall ? color.green : color.red, textcolor = color.white)
+            alert(txt + " (current week). Note the premium now.", alert.freq_once_per_bar_close)

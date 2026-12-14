@@ -1,0 +1,25 @@
+{
+  "forward_start": "2026-12-14",
+  "lot_size": 65,
+  "strike_itm_points": 200,
+  "max_trades_per_day": 5,
+  "stop_after_winning_trade": true,
+  "skip_expiry_day": true,
+  "holidays": ["2026-11-10", "2026-11-24", "2026-12-25"],
+  "stop_if_loss_reaches": 110000,
+  "review_after_trades": 50,
+  "pricing": {
+    "iv_over_vix_call": 0.976,
+    "iv_over_vix_put": 0.972,
+    "extra_decay_call_per_day": 6.8,
+    "extra_decay_put_per_day": 8.5,
+    "slippage_min_points": 0.5,
+    "slippage_pct": 0.0025,
+    "brokerage_per_order": 20,
+    "stt_sell": 0.0015,
+    "exchange_txn": 0.000355,
+    "stamp_buy": 0.00003,
+    "gst": 0.18,
+    "risk_free": 0.065
+  }
+}
