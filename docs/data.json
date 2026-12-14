@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-14 06:45 IST",
+ "updated": "2026-12-14 07:22 IST",
  "status": "RUNNING",
  "why": "",
  "problems": [],
@@ -37,7 +37,17 @@
   "trades": 0,
   "days": 0
  },
- "levels": null,
+ "levels": {
+  "close": 25941.95,
+  "r1": 25917.0,
+  "s1": 25613.15,
+  "rsi": 64.29,
+  "bb_up": 25954.44,
+  "bb_lo": 25880.87,
+  "st_line": 25885.19,
+  "time": "2026-12-11 15:30",
+  "trend": "UP"
+ },
  "today": [],
  "trades": []
 }
