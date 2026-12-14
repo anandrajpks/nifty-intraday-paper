@@ -2,8 +2,10 @@ name: Daily paper run
 
 on:
   schedule:
-    - cron: "30 10 * * 1-5"     # 16:00 IST, Monday to Friday
-    - cron: "30 13 * * 1-5"     # 19:00 IST, second try (adds nothing if the first worked)
+    # GitHub often starts timed runs late or skips them, so there are three tries. Extra tries add nothing.
+    - cron: "17 10 * * 1-5"     # 15:47 IST, Monday to Friday
+    - cron: "47 12 * * 1-5"     # 18:17 IST
+    - cron: "17 16 * * 1-5"     # 21:47 IST
   workflow_dispatch:            # the "Run workflow" button; during market hours it shows a preview only
 
 permissions:

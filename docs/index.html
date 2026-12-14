@@ -4,108 +4,299 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nifty intraday paper</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--text:#1b2230;--muted:#667085;--line:#e3e6ec;--gain:#157f4a;--loss:#c23a2b;--gain-bg:#dff3e7;--loss-bg:#f9e0dc;--accent:#2457c5;--warn:#b26a00;--warn-bg:#fdf0d5;--neutral:#d9dde5}
 @media (prefers-color-scheme:dark){:root{--bg:#10141b;--card:#171c25;--text:#e8ebf0;--muted:#98a2b3;--line:#2a3140;--gain:#4cc38a;--loss:#ff7b6b;--gain-bg:#16352a;--loss-bg:#3d2320;--accent:#7ba4ff;--warn:#f0b04a;--warn-bg:#3a2d12;--neutral:#2b3342}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .wrap{max-width:1180px;margin:0 auto;padding:16px}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:14px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:12px}
 h1{font-size:19px;margin:0;font-weight:650}
 h2{font-size:14px;margin:0 0 10px;font-weight:650}
+h2 span{color:var(--muted);font-weight:400}
 .sub{color:var(--muted);font-size:12.5px}
-.chip{padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--neutral);margin-left:auto}
-.chip.on{background:var(--gain-bg);color:var(--gain)}.chip.bad{background:var(--loss-bg);color:var(--loss)}.chip.warn{background:var(--warn-bg);color:var(--warn)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.chip,.tag,.lvl{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;background:var(--neutral)}
+.tag,.lvl{border-radius:6px;font-size:11.5px;font-weight:700}
+.on,.CALL,.ok{background:var(--gain-bg);color:var(--gain)}.bad,.PUT,.STOP{background:var(--loss-bg);color:var(--loss)}.warn{background:var(--warn-bg);color:var(--warn)}
+nav{display:flex;gap:4px;overflow-x:auto;margin-bottom:12px;border-bottom:1px solid var(--line)}
+nav a{padding:7px 12px;color:var(--muted);text-decoration:none;white-space:nowrap;border-bottom:2px solid transparent;font-weight:600;font-size:13px}
+nav a.sel{color:var(--accent);border-color:var(--accent)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;min-width:0}
 .kpis .card{margin:0}
 .kpi .l{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
 .kpi .v{font-size:22px;font-weight:650;font-variant-numeric:tabular-nums}
+.kpi .d{font-size:12.5px;color:var(--muted)}
 .gain{color:var(--gain)}.loss{color:var(--loss)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid2>*{min-width:0}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
 .tblwrap{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
 th{color:var(--muted);font-weight:600;font-size:12px}
-th:first-child,td:first-child{text-align:left}
-.tag{display:inline-block;padding:1px 8px;border-radius:6px;font-size:11.5px;font-weight:700}
-.tag.CALL{background:var(--gain-bg);color:var(--gain)}.tag.PUT{background:var(--loss-bg);color:var(--loss)}
-.chartbox{position:relative;height:250px}
+th:first-child,td:first-child,.l{text-align:left}
+td.wrapcell{white-space:normal;text-align:left;min-width:220px;color:var(--muted);font-size:12.5px}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
+tr.more td{white-space:normal;text-align:left;background:var(--bg);color:var(--muted);font-size:12.5px}
+button,select{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 11px;cursor:pointer}
+button.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .note{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:8px 10px;margin-bottom:10px}
+.empty{color:var(--muted);padding:8px 0}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{fill:var(--muted);font-size:11px}
+.scroll{overflow-x:auto}.scroll svg{min-width:720px}
 ul{margin:0;padding-left:18px}
+a{color:var(--accent)}
+code{background:var(--bg);padding:1px 5px;border-radius:5px;font-size:12px;word-break:break-all}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <div><h1>Nifty intraday paper test</h1><div class="sub" id="updated">loading…</div></div>
-    <span class="chip" id="status"></span>
+    <div class="chips" id="chips"></div>
   </header>
-  <div id="problems"></div>
-  <div class="kpis" id="kpis"></div>
-  <div class="card"><h2>Latest candle and levels</h2><div class="tblwrap" id="levels"></div><div class="sub" id="today" style="margin-top:8px"></div></div>
-  <div class="card"><h2>Buy and sell log</h2><div class="tblwrap" id="trades"></div>
-    <div class="sub" style="margin-top:8px">Times are candle closes (IST). "Model" premiums are calculated, not quoted. Add the premiums you actually saw to <b>data/real_fills.csv</b>.</div></div>
-  <div class="card"><h2>Forward test: running total (₹)</h2><div class="chartbox"><canvas id="fwd"></canvas></div></div>
-  <div class="card"><h2>Backtest (modelled, for comparison)</h2><div class="sub" id="btinfo"></div>
-    <div class="chartbox"><canvas id="bt"></canvas></div><div class="tblwrap" id="btyear"></div><div class="tblwrap" id="btstress" style="margin-top:10px"></div></div>
-  <div class="card"><h2>Rules (fixed before the forward test)</h2><ul id="rules"></ul></div>
+  <div id="notes"></div>
+  <nav id="nav"></nav>
+  <main id="main"></main>
 </div>
 <script>
+"use strict";
+const REPO = "https://github.com/anandrajpks/nifty-intraday-paper";
+// Measured 14 Dec 2026 on real 1-minute option prices (not part of the forward test).
+const REAL_CHECK = {span:"Nov 2021 to Nov 2026", trades:657, model:266535, real:302542, triple:190901, late:248382, fall:-50200};
+const TABS = [["overview","Overview"],["decide","Decision"],["trades","Trades"],["days","Days"],["chart","Chart"],["checks","Checks"],["maths","Risk & maths"],["backtest","Backtest"],["rules","Rules & data"]];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const rs = v => v == null ? "–" : (v < 0 ? "-" : "+") + "₹" + Math.abs(Math.round(v)).toLocaleString("en-IN");
-const cls = v => v == null ? "" : v < 0 ? "loss" : "gain";
-const money = v => `<span class="${cls(v)}">${rs(v)}</span>`;
-const table = (head, rows) => `<table><thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
-function line(id, labels, data){
-  if (!window.Chart) { $(id).parentNode.textContent = "Chart library did not load."; return; }
-  const css = getComputedStyle(document.documentElement);
-  new Chart($(id), {type:"line", data:{labels, datasets:[{data, borderColor:css.getPropertyValue("--accent"), borderWidth:2, pointRadius:0}]},
-    options:{maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{ticks:{color:css.getPropertyValue("--muted"), maxTicksLimit:8}, grid:{display:false}},
-    y:{ticks:{color:css.getPropertyValue("--muted")}, grid:{color:css.getPropertyValue("--line")}}}}});
+const num = v => v == null ? "–" : Number(v).toLocaleString("en-IN", {maximumFractionDigits:2});
+const rs = v => v == null ? "–" : (v < 0 ? "-" : v > 0 ? "+" : "") + "₹" + Math.abs(Math.round(v)).toLocaleString("en-IN");
+const money = v => `<span class="${v == null || !v ? "" : v < 0 ? "loss" : "gain"}">${rs(v)}</span>`;
+const sum = a => a.reduce((s, v) => s + v, 0);
+const mean = a => a.length ? sum(a) / a.length : null;
+const table = (head, rows, attrs) => `<div class="tblwrap"><table><thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r, i) => `<tr${attrs ? attrs(i) : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+const card = (title, body) => `<div class="card"><h2>${title}</h2>${body}</div>`;
+const kpi = (l, v, d) => `<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div>${d ? `<div class="d">${d}</div>` : ""}</div>`;
+const tag = (t, c) => `<span class="tag ${c || t}">${esc(t)}</span>`;
+const empty = t => `<div class="empty">${t}</div>`;
+
+let D, B, C, T = [], sideFilter = "ALL", chartDay = null;
+
+/* ---------- numbers ---------- */
+const pnl = t => t.real_pnl ?? t.model_pnl;                       // real where entered, otherwise modelled
+function stats(list) {
+  const p = list.map(pnl), n = p.length;
+  if (!n) return {n:0};
+  let run = 0, peak = 0, fall = 0, streak = 0, worst = 0;
+  const curve = p.map(v => { run += v; peak = Math.max(peak, run); fall = Math.min(fall, run - peak); streak = v <= 0 ? streak + 1 : 0; worst = Math.max(worst, streak); return run; });
+  const win = p.filter(v => v > 0), loss = p.filter(v => v <= 0), m = run / n;
+  const sd = n > 1 ? Math.sqrt(sum(p.map(v => (v - m) ** 2)) / (n - 1)) : null;
+  return {n, total:run, curve, fall, now:run - peak, streak:worst, per:m, sd, t: sd ? m / (sd / Math.sqrt(n)) : null,
+    win:100 * win.length / n, avgWin:mean(win), avgLoss:mean(loss), pf: loss.length && sum(loss) ? sum(win) / -sum(loss) : null,
+    best:Math.max(...p), worst:Math.min(...p), noBest3: run - sum([...p].sort((a, b) => b - a).slice(0, 3))};
 }
+function block(n) {                                                // past range for runs of about n trades
+  const r = B && B.reference; if (!r || n < 5) return null;
+  const k = Object.keys(r.blocks).map(Number).sort((a, b) => a - b).filter(k => k <= n).pop();
+  return {k, ...r.blocks[k]};
+}
+const istNow = () => new Date(Date.now() + 19800000);             // read with getUTC*
+const iso = d => d.toISOString().slice(0, 10);
+
+/* ---------- small SVG charts ---------- */
+function lineChart(series, {h = 220, lines = [], xl = []} = {}) {
+  const all = series.flatMap(s => s.y).concat(lines.map(l => l.v), [0]).filter(v => v != null);
+  const n = Math.max(2, ...series.map(s => s.y.length)), W = 560, L = 62, R = 8, T0 = 8, Bm = 18;
+  let lo = Math.min(...all), hi = Math.max(...all); if (lo === hi) { lo -= 1; hi += 1; }
+  const x = i => L + (W - L - R) * i / (n - 1), y = v => T0 + (h - T0 - Bm) * (hi - v) / (hi - lo);
+  let s = `<svg viewBox="0 0 ${W} ${h}" role="img">`;
+  for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4; s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${Math.round(v).toLocaleString("en-IN")}</text>`; }
+  for (const l of lines) s += `<line x1="${L}" x2="${W - R}" y1="${y(l.v)}" y2="${y(l.v)}" stroke="${l.c}" stroke-dasharray="5 4"/><text x="${W - R}" y="${y(l.v) - 4}" text-anchor="end">${l.label}</text>`;
+  for (const q of series) {
+    const pts = q.y.map((v, i) => v == null ? null : `${x(i)},${y(v)}`).filter(Boolean);
+    s += `<polyline fill="none" stroke="${q.c}" stroke-width="${q.w || 2}" ${q.dash ? 'stroke-dasharray="4 4"' : ""} points="${pts.join(" ")}"/>`;
+    if (pts.length < 30 && !q.dash) s += pts.map(p => `<circle cx="${p.split(",")[0]}" cy="${p.split(",")[1]}" r="2.5" fill="${q.c}"/>`).join("");
+  }
+  if (xl.length) s += `<text x="${L}" y="${h - 4}">${esc(xl[0])}</text><text x="${W - R}" y="${h - 4}" text-anchor="end">${esc(xl[xl.length - 1])}</text>`;
+  return s + "</svg>";
+}
+function candleChart(d) {
+  const b = d.bars, W = 1000, L = 56, R = 8, H = 340, RT = 372, RH = 90;
+  const vals = b.flatMap(r => [r[2], r[3], r[5]]).concat([d.r1, d.s1]).filter(v => v != null);
+  const lo = Math.min(...vals), hi = Math.max(...vals), w = (W - L - R) / 75;
+  const x = i => L + w * i + w / 2, y = v => 8 + (H - 16) * (hi - v) / (hi - lo || 1), ry = v => RT + RH * (100 - v) / 100;
+  let s = `<svg viewBox="0 0 ${W} ${RT + RH + 20}" role="img">`;
+  for (let k = 0; k <= 5; k++) { const v = lo + (hi - lo) * k / 5; s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${Math.round(v)}</text>`; }
+  for (const [v, l] of [[d.r1, "R1"], [d.s1, "S1"]]) if (v != null) s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--warn)" stroke-dasharray="6 4"/><text x="${W - R}" y="${y(v) - 4}" text-anchor="end">${l} ${v}</text>`;
+  for (const k of [8, 9]) s += `<polyline fill="none" stroke="var(--muted)" stroke-width="1" opacity=".6" points="${b.map((r, i) => r[k] == null ? "" : `${x(i)},${y(r[k])}`).join(" ")}"/>`;
+  b.forEach((r, i) => {
+    const [t, o, h, l, c, st, dir, rsi] = r, col = c >= o ? "var(--gain)" : "var(--loss)";
+    s += `<g><title>${t}  O ${o}  H ${h}  L ${l}  C ${c}  RSI ${rsi}</title><line x1="${x(i)}" x2="${x(i)}" y1="${y(h)}" y2="${y(l)}" stroke="${col}"/><rect x="${x(i) - w * .33}" width="${w * .66}" y="${y(Math.max(o, c))}" height="${Math.max(1, Math.abs(y(o) - y(c)))}" fill="${col}"/></g>`;
+    if (i && b[i - 1][6] === dir) s += `<line x1="${x(i - 1)}" y1="${y(b[i - 1][5])}" x2="${x(i)}" y2="${y(st)}" stroke="${dir > 0 ? "var(--gain)" : "var(--loss)"}" stroke-width="2.5" opacity=".75"/>`;
+  });
+  const at = t => b.findIndex(r => r[0] === t);
+  for (const t of d.trades) {
+    const i = at(t.entry), j = at(t.exit); if (i < 0 || j < 0) continue;
+    const up = t.side === "CALL", yi = y(up ? b[i][3] : b[i][2]) + (up ? 16 : -16);
+    s += `<rect x="${x(i)}" width="${Math.max(1, x(j) - x(i))}" y="0" height="${H}" fill="var(--accent)" opacity=".09"/>`;
+    s += `<path d="M${x(i)},${yi + (up ? -9 : 9)} l7,${up ? 12 : -12} h-14 z" fill="var(--accent)"/><text x="${x(i)}" y="${yi + (up ? 16 : -10)}" text-anchor="middle">${t.side}</text>`;
+    s += `<circle cx="${x(j)}" cy="${y(b[j][4])}" r="5" fill="none" stroke="var(--accent)" stroke-width="2.5"/>`;
+  }
+  for (const v of [30, 70]) s += `<line x1="${L}" x2="${W - R}" y1="${ry(v)}" y2="${ry(v)}" stroke="var(--line)" stroke-dasharray="4 4"/><text x="${L - 6}" y="${ry(v) + 4}" text-anchor="end">${v}</text>`;
+  s += `<text x="${L}" y="${RT - 4}">RSI(14)</text><polyline fill="none" stroke="var(--accent)" stroke-width="1.5" points="${b.map((r, i) => r[7] == null ? "" : `${x(i)},${ry(r[7])}`).join(" ")}"/>`;
+  for (let i = 0; i < b.length; i += 9) s += `<text x="${x(i)}" y="${RT + RH + 14}" text-anchor="middle">${b[i][0]}</text>`;
+  return s + "</svg>";
+}
+
+/* ---------- tabs ---------- */
+function alerts() {
+  const out = [], s = stats(T), stop = D.config.stop_if_loss_reaches, now = istNow(), today = iso(now);
+  for (const p of D.problems) out.push(["warn", "DATA", p]);
+  const weekday = now.getUTCDay() % 6 !== 0 && !D.config.holidays.includes(today);
+  const late = weekday && now.getUTCHours() >= 17 && today >= D.forward_start && !(D.days || []).some(d => d.date === today && d.recorded);
+  if (late) out.push(["warn", "NOT UPDATED", `Today (${today}) is not recorded yet. GitHub may have skipped its timed run: open Actions → Daily paper run → Run workflow.`]);
+  if (s.n && s.total <= -stop) out.push(["STOP", "STOP", "The loss limit set before the test has been reached."]);
+  else if (s.n && s.total <= -stop / 2) out.push(["warn", "LOSS", `Loss has passed half of the ₹${num(stop)} limit.`]);
+  if (s.n >= D.config.review_after_trades) out.push(["warn", "REVIEW", `${s.n} trades recorded. Open the Decision tab.`]);
+  if (B && s.n && s.streak >= B.summary.losses_in_a_row) out.push(["warn", "STREAK", `${s.streak} losses in a row; the worst in the backtest was ${B.summary.losses_in_a_row}.`]);
+  const years = new Set(D.config.holidays.map(h => h.slice(0, 4)));
+  if (!years.has(String(now.getUTCFullYear() + (now.getUTCMonth() === 11 ? 1 : 0)))) out.push(["warn", "HOLIDAYS", "Add next year's NSE holidays to config.json before January, or an expiry day can be read wrongly."]);
+  return out;
+}
+const views = {
+  overview() {
+    const s = stats(T), now = istNow(), today = iso(now);
+    const monday = iso(new Date(now.getTime() - ((now.getUTCDay() + 6) % 7) * 864e5)), month = today.slice(0, 7);
+    const part = f => { const l = T.filter(f); return [l.length ? money(sum(l.map(pnl))) : "–", `${l.length} trade${l.length === 1 ? "" : "s"}`]; };
+    const rec = (D.days || []).filter(d => d.recorded);
+    let h = `<div class="kpis">${kpi("Today", ...part(t => t.date === today))}${kpi("This week", ...part(t => t.date >= monday))}${kpi("This month", ...part(t => t.date.startsWith(month)))}${kpi("Since start", money(s.total ?? 0), `${s.n} trades · ${rec.length} days`)}${kpi("Won", s.n ? Math.round(s.win) + "%" : "–", B ? `backtest ${B.summary.win_pct}%` : "")}${kpi("Worst fall", s.n ? money(s.fall) : "–", `stop at -₹${num(D.config.stop_if_loss_reaches)}`)}</div>`;
+    if (!s.n) h += `<div class="card"><h2>No trades in the test yet</h2>${empty(`The test counts days from ${esc(D.forward_start)}. A day is added after the market closes. Trades happen on only some days (about ${B && B.reference ? Math.round(B.reference.trades_per_month) : 11} a month in the backtest). The <a href="#chart">Chart tab</a> shows recent practice days.`)}</div>`;
+    const n = s.n || 0, expect = Array.from({length:Math.max(n, 2)}, (_, i) => B && B.reference ? B.reference.per_trade * (i + 1) : null);
+    const lo = Array.from({length:n}, (_, i) => block(i + 1)?.total[0] ?? null), hi = Array.from({length:n}, (_, i) => block(i + 1)?.total[2] ?? null);
+    if (n) h += `<div class="grid2">${card("Running total <span>₹ · dashed: past average and 5–95% range</span>", lineChart([{y:s.curve, c:"var(--accent)"}, {y:expect.slice(0, n), c:"var(--muted)", dash:true, w:1}, {y:lo, c:"var(--loss)", dash:true, w:1}, {y:hi, c:"var(--gain)", dash:true, w:1}], {xl:["trade 1", "trade " + n]}))}${card("Fall from the highest point <span>₹</span>", lineChart([{y:s.curve.map((v, i) => v - Math.max(0, ...s.curve.slice(0, i + 1))), c:"var(--loss)"}], {xl:["trade 1", "trade " + n]}))}</div>`;
+    const a = alerts();
+    h += card("Triggers and alerts", a.length ? a.map(([c, k, t]) => `<div style="padding:5px 0"><span class="lvl ${c}">${k}</span> ${esc(t)}</div>`).join("") : empty("Nothing needs attention."));
+    const L = D.levels;
+    h += card("Latest candle and levels", L ? table(["Candle","Close","Trend","RSI","R1","S1","Upper band","Lower band","SuperTrend"], [[esc(L.time), num(L.close), tag(L.trend, L.trend === "UP" ? "ok" : "bad"), num(L.rsi), num(L.r1), num(L.s1), num(L.bb_up), num(L.bb_lo), num(L.st_line)]]) : empty("No data yet."));
+    if (D.today.length) h += card("Today so far <span>not yet in the ledger</span>", table(["Side","Strike","In","Out","Model ₹"], D.today.map(x => [tag(x.side), x.strike, esc(x.entry_time.slice(11)), x.status === "OPEN" ? "OPEN" : esc(x.exit_time.slice(11)), money(x.model_pnl)])));
+    return h;
+  },
+  decide() {
+    const s = stats(T), c = D.config, need = c.review_after_trades, b = block(s.n), R = B && B.reference;
+    const fills = T.filter(t => t.real_pnl != null), gap = mean(fills.map(t => t.real_pnl - t.model_pnl));
+    const mark = (state) => ({good:tag("OK", "ok"), watch:tag("WATCH", "warn"), bad:tag("FAIL", "bad"), wait:tag("TOO EARLY", "")}[state]);
+    const rows = [
+      ["Enough trades", `${s.n} of ${need}`, `at least ${need}`, s.n >= need ? "good" : "wait"],
+      ["Loss limit", rs(s.total ?? 0), `stop at -₹${num(c.stop_if_loss_reaches)}`, s.n && s.total <= -c.stop_if_loss_reaches ? "bad" : "good"],
+      ["Total against the past", s.n ? rs(s.total) : "–", b ? `runs of ${b.k}: ${rs(b.total[0])} to ${rs(b.total[2])} (middle ${rs(b.total[1])})` : "needs 5 trades", !b ? "wait" : s.total / s.n * b.k < b.total[0] ? "bad" : s.total <= 0 ? "watch" : "good"],
+      ["Win rate against the past", s.n ? Math.round(s.win) + "%" : "–", b ? `${Math.round(b.win[0])}% to ${Math.round(b.win[2])}%` : "needs 5 trades", !b ? "wait" : s.win < b.win[0] ? "bad" : "good"],
+      ["Worst fall against the past", s.n ? rs(s.fall) : "–", b ? `usual ${rs(b.fall[1])}, bad case ${rs(b.fall[0])}` : "needs 5 trades", !b ? "wait" : s.fall < b.fall[0] ? "bad" : s.fall < b.fall[1] ? "watch" : "good"],
+      ["Profit without the 3 best trades", s.n > 3 ? rs(s.noBest3) : "–", "shows if a few lucky days carry it", s.n < need ? "wait" : s.noBest3 > 0 ? "good" : "watch"],
+      ["Your real fills against the model", fills.length ? `${rs(gap)} a trade (${fills.length} fills)` : "none entered", `20 fills; a gap worse than ${rs(-(R ? R.per_trade : 287))} removes the whole edge`, fills.length < 20 ? "wait" : gap < -(R ? R.per_trade : 287) ? "bad" : gap < 0 ? "watch" : "good"]];
+    let verdict;
+    if (s.n && s.total <= -c.stop_if_loss_reaches) verdict = "Stop the test. The loss limit is reached.";
+    else if (s.n < need) verdict = `Too early to decide: ${s.n} of ${need} trades. Change nothing.`;
+    else if (rows.some(r => r[3] === "bad")) verdict = "Do not trade it: at least one check fails.";
+    else if (s.total <= 0 || fills.length < 20) verdict = "Not yet: keep paper trading until the total is positive and there are at least 20 real fills.";
+    else verdict = "No check fails. This still does not prove an edge. If you go further, use one lot and keep the same loss limit.";
+    const proof = R ? Math.round((1.96 * R.sd / R.per_trade) ** 2) : null;
+    return card("Where the decision stands", `<div style="font-size:17px;font-weight:650">${esc(verdict)}</div>`)
+      + card("Checks <span>only the loss limit and the 50-trade review were fixed beforehand; the rest is a guide</span>", table(["Check","Now","Compare with","Result"], rows.map(r => [esc(r[0]), r[1], `<span class="sub">${esc(r[2])}</span>`, mark(r[3])])))
+      + card("What this test can and cannot tell you", `<ul><li>It can show that the strategy is <b>broken</b>: results outside the past range, or real fills far worse than the model.</li><li>It <b>cannot prove</b> the strategy makes money. ${R ? `One trade averaged ${rs(R.per_trade)} with a typical swing of ₹${num(R.sd)}, so telling that average apart from zero takes about <b>${num(proof)} trades</b> (about ${Math.round(proof / R.trades_per_month / 12)} years).` : ""}</li><li>${R ? `Past runs of 50 trades ended anywhere from ${rs(R.blocks["50"].total[0])} to ${rs(R.blocks["50"].total[2])} (90% of the time).` : ""}</li></ul>`);
+  },
+  trades() {
+    const list = T.filter(t => sideFilter === "ALL" || t.side === sideFilter).slice().reverse();
+    const bar = `<div class="bar">${["ALL","CALL","PUT"].map(v => `<button data-side="${v}" class="${v === sideFilter ? "sel" : ""}">${v}</button>`).join("")}<button data-csv="trades">Download CSV</button></div>`;
+    if (!list.length) return card("Buy and sell log", bar + empty("No trades recorded yet."));
+    const rows = list.map(x => [esc(x.date), tag(x.side), x.strike, `${esc(x.entry_time.slice(11))} @ ${num(x.entry_index)}`, `${esc(x.exit_time.slice(11))} @ ${num(x.exit_index)}`, num(x.points), `${num(x.model_entry)} → ${num(x.model_exit)}`, money(x.model_pnl), x.real_entry == null ? "–" : `${num(x.real_entry)} → ${num(x.real_exit)}`, money(x.real_pnl), esc(x.reason)]);
+    return card("Buy and sell log <span>tap a row for details</span>", bar + table(["Date","Side","Strike","Buy (Nifty)","Sell (Nifty)","Points","Model premium","Model ₹","Your premium","Your ₹","Why sold"], rows, i => ` class="click" data-row="${esc(list[i].trade_id)}"`));
+  },
+  days() {
+    const l = (D.days || []).slice().reverse();
+    if (!l.length) return card("Day by day", empty(`No test day stored yet. The first is ${esc(D.forward_start)}.`));
+    return card("Day by day <span>including days with no trade · tap for the chart</span>", `<div class="bar"><button data-csv="days">Download CSV</button></div>` + table(["Date","Trades","Model ₹","High","Low","Close","R1","S1","RSI low–high","Signal candles C / P","Note"],
+      l.map(d => [esc(d.date), d.trades, money(d.pnl), num(d.high), num(d.low), num(d.close), num(d.r1), num(d.s1), `${d.rsi_min} – ${d.rsi_max}`, `${d.call_candles} / ${d.put_candles}`, `<span class="sub">${esc(d.why)}</span>`]), i => ` class="click" data-day="${l[i].date}"`));
+  },
+  chart() {
+    const keys = Object.keys(C || {}).sort().reverse();
+    if (!keys.length) return card("Chart", empty("No candles stored yet."));
+    if (!keys.includes(chartDay)) chartDay = keys[0];
+    const d = C[chartDay];
+    return card("5-minute chart", `<div class="bar"><select id="pick">${keys.map(k => `<option value="${k}" ${k === chartDay ? "selected" : ""}>${k}${C[k].practice ? " (practice)" : ""}</option>`).join("")}</select>${d.practice ? tag("PRACTICE DAY · NOT COUNTED", "warn") : tag("TEST DAY", "ok")}</div><div class="scroll">${candleChart(d)}</div><div class="sub">Triangle: buy. Circle: sell. Thick line: SuperTrend. Thin lines: Bollinger bands. Dashed: R1 and S1.</div>`
+      + (d.trades.length ? table(["Side","Buy","Sell","Nifty points"], d.trades.map(t => [tag(t.side), t.entry, t.exit, num(t.points)])) : empty("No signal on this day.")));
+  },
+  checks() {
+    if (!T.length) return card("Proof that each buy passed all four rules", empty("Appears with the first trade. Each row will show the values the rules saw at entry and at exit."));
+    const yes = (ok, text) => `${ok ? "✓" : "✗"} <span class="${ok ? "gain" : "loss"}">${text}</span>`;
+    const l = T.slice().reverse();
+    return card("Proof that each buy passed all four rules", table(["Trade","Nifty at entry","SuperTrend","RSI","R1 / S1","Bollinger","Exit: Nifty","Exit: SuperTrend","Exit: RSI","Why sold"],
+      l.map(t => [`${tag(t.side)} ${esc(t.date)} ${esc(t.entry_time.slice(11))}`, num(t.e_close), yes(t.ok_trend, num(t.e_st)), yes(t.ok_rsi, num(t.e_rsi)), yes(t.ok_level, num(t.e_level)), yes(t.ok_band, num(t.e_band)), num(t.x_close), `${num(t.x_st)} (${t.x_trend})`, num(t.x_rsi), esc(t.reason)])))
+      + card("How far each trade ran <span>Nifty points after entry: best (MFE) and worst (MAE)</span>", table(["Trade","Held (min)","Best","Worst","Finished","Kept of the best"],
+        l.map(t => [`${tag(t.side)} ${esc(t.date)}`, t.minutes, num(t.mfe), num(t.mae), num(t.points), t.mfe > 0 ? Math.round(100 * t.points / t.mfe) + "%" : "–"])));
+  },
+  maths() {
+    const s = stats(T), S = B && B.summary, R = B && B.reference;
+    const f = (v, g) => s.n && v != null ? g(v) : "–", two = v => v.toFixed(2), pc = v => v.toFixed(1) + "%";
+    const m = [["Trades", f(s.n, num), S ? num(S.trades) : "–", "count"], ["Win rate", f(s.win, pc), S ? S.win_pct + "%" : "–", "trades with a profit ÷ trades"], ["Average win", f(s.avgWin, rs), R ? rs(R.avg_win) : "–", "mean of winners"], ["Average loss", f(s.avgLoss, rs), R ? rs(R.avg_loss) : "–", "mean of losers"],
+      ["Average per trade", f(s.per, rs), R ? rs(R.per_trade) : "–", "total ÷ trades"], ["Profit factor", f(s.pf, two), R ? R.profit_factor : "–", "money won ÷ money lost; above 1 is profit"], ["Swing per trade", f(s.sd, rs), R ? rs(R.sd) : "–", "standard deviation"], ["t value", f(s.t, two), S ? S.t : "–", "average ÷ (swing ÷ √trades); about 2 or more is hard to get by luck"],
+      ["Worst fall", f(s.fall, rs), S ? rs(S.worst_fall) : "–", "largest drop from a high of the running total"], ["Fall right now", f(s.now, rs), "–", "below the highest total"], ["Losses in a row", f(s.streak, num), S ? S.losses_in_a_row : "–", "longest run"], ["Best trade", f(s.best, rs), S ? rs(S.best) : "–", ""], ["Worst trade", f(s.worst, rs), S ? rs(S.worst) : "–", ""], ["Without best 3", f(s.noBest3, rs), "–", "total minus the 3 largest"]];
+    const group = (title, key, label) => {
+      const g = new Map(); for (const t of T) { const k = key(t); if (!g.has(k)) g.set(k, []); g.get(k).push(t); }
+      return card(title, T.length ? table([label,"Trades","Won","Total","Average"], [...g].sort((a, b) => String(a[0]).localeCompare(String(b[0]))).map(([k, l]) => { const q = stats(l); return [esc(k), q.n, Math.round(q.win) + "%", money(q.total), money(q.per)]; })) : empty("Appears with the first trade."));
+    };
+    return card("Measures <span>forward test against the backtest</span>", table(["Measure","Forward test","Backtest","How it is calculated"], m.map(r => [r[0], r[1], r[2], `<span class="sub">${r[3]}</span>`])))
+      + `<div class="grid2">${group("Calls and puts", t => t.side, "Side")}${group("By entry hour", t => t.entry_time.slice(11, 13) + ":00", "Hour")}${group("By weekday", t => t.weekday || "–", "Day")}${group("By days to expiry", t => t.days_to_expiry ?? "–", "Days")}${group("By trade number in the day", t => t.number_today, "Trade no.")}${group("By reason for selling", t => t.reason, "Reason")}${group("By India VIX", t => t.vix == null ? "–" : t.vix < 12 ? "under 12" : t.vix < 16 ? "12 to 16" : "16 and over", "VIX")}${group("By month", t => t.date.slice(0, 7), "Month")}</div>`;
+  },
+  backtest() {
+    if (!B) return card("Backtest", empty("backtest.json is missing."));
+    const s = B.summary;
+    return `<div class="kpis">${kpi("Total", money(s.total), `${esc(B.from)} to ${esc(B.to)}`)}${kpi("Trades", num(s.trades), `won ${s.win_pct}%`)}${kpi("Worst fall", money(s.worst_fall), `${s.losses_in_a_row} losses in a row`)}${kpi("Months up", `${B.months_up} of ${B.months}`)}</div>`
+      + card("Running total <span>₹, modelled prices</span>", lineChart([{y:B.equity.map(x => x[1]), c:"var(--accent)", w:1.5, dash:false}], {xl:[B.from, B.to]}))
+      + `<div class="grid2">${card("Year by year", table(["Year","Trades","Won","Calls","Puts","Total"], B.yearly.map(y => [y.year, y.trades, y.win_pct + "%", money(y.calls), money(y.puts), money(y.total)])))}${card("If things are worse than modelled", table(["If…","Total"], B.stress.map(x => [esc(x.case), money(x.total)])))}</div>`
+      + card(`Check on real option prices <span>${REAL_CHECK.span}, ${REAL_CHECK.trades} of the same trades</span>`, table(["Pricing","Total"], [["Model", money(REAL_CHECK.model)], ["Real prices", money(REAL_CHECK.real)], ["Real, slippage tripled", money(REAL_CHECK.triple)], ["Real, filled 1 minute late", money(REAL_CHECK.late)], ["Worst fall on real prices", money(REAL_CHECK.fall)]]) + `<div class="sub">This checks the pricing, not the future: the rules were chosen using these same years.</div>`);
+  },
+  rules() {
+    const c = D.config;
+    return card("Rules <span>fixed before the test; changing one means a new test</span>", `<ul>${["5-minute candles, acting only on a candle close.", "CALL: SuperTrend(10,3) up, RSI(14) above 70, close above pivot R1 and above the upper Bollinger band (20,2). All four on the same candle.", "PUT: the reverse, with RSI below 30, S1 and the lower band.", `Current-week option ${c.strike_itm_points} points in the money, one lot of ${c.lot_size}.`, "Exit when SuperTrend flips, or at 15:15. No entry after 15:00.", "No trade on expiry day. No 200 EMA filter.", `Up to ${c.max_trades_per_day} trades a day after failed ones; stop for the day after a winner.`, `Stop the test if the total loss reaches ₹${num(c.stop_if_loss_reaches)}. Review after ${c.review_after_trades} trades.`].map(x => `<li>${x}</li>`).join("")}</ul>`)
+      + card("Recording your real premiums", `<ul><li>When TradingView alerts, note the option's price at your buy and at your sell.</li><li>Open <a href="${REPO}/edit/main/data/real_fills.csv">data/real_fills.csv</a> and add one line: <code>trade_id,entry_premium,exit_premium,note</code>. Tap a row on the Trades tab to get the trade id.</li><li>Commit, then <a href="${REPO}/actions/workflows/paper.yml">run the workflow</a>.</li></ul>`)
+      + card("Data", `<div class="bar"><button data-csv="trades">Trades CSV</button><button data-csv="days">Days CSV</button></div><div class="sub">Also in the repository: <a href="${REPO}/tree/main/data">data</a> (ledger, days, candles). "Model" premiums are calculated from the index and India VIX, not quoted. This page places no orders and is not financial advice.</div>`);
+  }
+};
+function csv(name) {
+  const l = name === "trades" ? T : D.days || [];
+  if (!l.length) return alert("Nothing to download yet.");
+  const cols = [...new Set(l.flatMap(Object.keys))], q = v => v == null ? "" : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([cols.join(",") + "\n" + l.map(r => cols.map(k => q(r[k])).join(",")).join("\n")], {type:"text/csv"}));
+  a.download = `paper_${name}.csv`; a.click();
+}
+function render() {
+  const tab = TABS.some(t => t[0] === location.hash.slice(1)) ? location.hash.slice(1) : "overview";
+  $("nav").innerHTML = TABS.map(([k, l]) => `<a href="#${k}" class="${k === tab ? "sel" : ""}">${l}</a>`).join("");
+  $("main").innerHTML = views[tab]();
+}
+$("main").addEventListener("click", e => {
+  const b = e.target.closest("button"), day = e.target.closest("tr[data-day]"), row = e.target.closest("tr[data-row]");
+  if (b?.dataset.side) { sideFilter = b.dataset.side; render(); }
+  else if (b?.dataset.csv) csv(b.dataset.csv);
+  else if (day) { chartDay = day.dataset.day; location.hash = "chart"; }
+  else if (row) {
+    if (row.nextElementSibling?.classList.contains("more")) return row.nextElementSibling.remove();
+    const t = T.find(x => x.trade_id === row.dataset.row);
+    row.insertAdjacentHTML("afterend", `<tr class="more"><td colspan="11">Trade id <code>${esc(t.trade_id)}</code> · expiry ${esc(t.expiry)} (${t.days_to_expiry} days) · held ${t.minutes} min · India VIX ${num(t.vix)} · best +${num(t.mfe)} and worst -${num(t.mae)} Nifty points · RSI at entry ${num(t.e_rsi)}${t.note ? " · your note: " + esc(t.note) : ""}</td></tr>`);
+  }
+});
+$("main").addEventListener("change", e => { if (e.target.id === "pick") { chartDay = e.target.value; render(); } });
+addEventListener("hashchange", render);
 const load = f => fetch(f + "?t=" + Date.now()).then(r => { if (!r.ok) throw new Error(f + " not found"); return r.json(); });
-
-load("data.json").then(d => {
-  $("updated").textContent = `Updated ${d.updated} · forward test from ${d.forward_start}`;
-  const s = $("status"); s.textContent = d.status + (d.why ? " · " + d.why : "");
-  s.className = "chip " + ({RUNNING:"on", REVIEW:"warn", STOP:"bad"}[d.status] || "");
-  $("problems").innerHTML = d.problems.map(p => `<div class="note">${esc(p)}</div>`).join("");
-  const t = d.totals;
-  const k = [["Total (real where entered)", money(t.total)], ["Modelled total", money(t.model_total)], ["Trades", t.trades],
-    ["Won", t.win_pct == null ? "–" : Math.round(t.win_pct) + "%"], ["Worst fall", money(t.worst_fall)],
-    ["Real fills entered", t.real_count ? `${t.real_count}: ${money(t.real_total)} <span class="sub">vs model ${rs(t.model_total_same_trades)}</span>` : "none yet"]];
-  $("kpis").innerHTML = k.map(([l, v]) => `<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div></div>`).join("");
-  const L = d.levels;
-  $("levels").innerHTML = L ? table(["Candle","Close","Trend","RSI","R1","S1","Upper band","Lower band","SuperTrend"],
-    [[esc(L.time), L.close, L.trend, L.rsi, L.r1, L.s1, L.bb_up, L.bb_lo, L.st_line]]) : "No data yet.";
-  $("today").innerHTML = d.today.length ? "Today so far (not yet in the ledger): " + d.today.map(x =>
-    `<span class="tag ${x.side}">${x.side}</span> ${x.strike} in at ${esc(x.entry_time.slice(11))}, ${x.status === "OPEN" ? "OPEN" : "out at " + esc(x.exit_time.slice(11))} ${money(x.model_pnl)}`).join(" · ") : "";
-  const rows = d.trades.slice().reverse().map(x => [esc(x.date), `<span class="tag ${x.side}">${x.side}</span>`, x.strike, esc(x.expiry),
-    `${esc(x.entry_time.slice(11))} @ ${x.entry_index}`, `${esc(x.exit_time.slice(11))} @ ${x.exit_index}`, esc(x.reason),
-    `${x.model_entry} → ${x.model_exit}`, money(x.model_pnl), x.real_entry == null ? "–" : `${x.real_entry} → ${x.real_exit}`, money(x.real_pnl), `<span class="sub">${esc(x.trade_id)}</span>`]);
-  $("trades").innerHTML = rows.length ? table(["Date","Side","Strike","Expiry","Buy","Sell","Why sold","Model premium","Model ₹","Your premium","Your ₹","Trade id"], rows) : "No trades recorded yet.";
-  let run = 0; line("fwd", d.trades.map(x => x.date), d.trades.map(x => run += (x.real_pnl ?? x.model_pnl)));
-  const c = d.config;
-  $("rules").innerHTML = [
-    "5-minute candles, acting only on a candle close.",
-    "CALL: SuperTrend(10,3) up, RSI(14) above 70, close above pivot R1 and above the upper Bollinger band (20,2). PUT: the reverse, with RSI below 30, S1 and the lower band.",
-    `Current-week option ${c.strike_itm_points} points in the money, one lot of ${c.lot_size}.`,
-    "Exit when SuperTrend flips, or at 15:15. No entry after 15:00.",
-    "No trade on expiry day. No 200 EMA filter.",
-    `Up to ${c.max_trades_per_day} trades a day after failed ones; stop for the day after a winner.`,
-    `Stop the test if the total loss reaches ₹${c.stop_if_loss_reaches.toLocaleString("en-IN")}. Review after ${c.review_after_trades} trades.`
-  ].map(x => `<li>${esc(x)}</li>`).join("");
-}).catch(e => { $("updated").textContent = "Could not load data.json: " + e.message; });
-
-load("backtest.json").then(b => {
-  const s = b.summary;
-  $("btinfo").innerHTML = `${esc(b.from)} to ${esc(b.to)} · ${s.trades} trades · won ${s.win_pct}% · total ${money(s.total)} · worst fall ${money(s.worst_fall)} · ${s.losses_in_a_row} losses in a row at worst · ${b.months_up} of ${b.months} months up`;
-  line("bt", b.equity.map(x => x[0]), b.equity.map(x => x[1]));
-  $("btyear").innerHTML = table(["Year","Trades","Won","Calls","Puts","Total"], b.yearly.map(y => [y.year, y.trades, y.win_pct + "%", money(y.calls), money(y.puts), money(y.total)]));
-  $("btstress").innerHTML = table(["If…","Total"], b.stress.map(x => [esc(x.case), money(x.total)]));
-}).catch(e => { $("btinfo").textContent = "Run backtest.py to create backtest.json."; });
+Promise.all([load("data.json"), load("backtest.json").catch(() => null), load("charts.json").catch(() => ({}))]).then(([d, b, c]) => {
+  D = d; B = b; C = c; T = d.trades || [];
+  $("updated").textContent = `Last run ${d.updated} · test from ${d.forward_start} · places no orders`;
+  $("chips").innerHTML = tag(d.status, {RUNNING:"ok", REVIEW:"warn", STOP:"bad"}[d.status] || "") + tag(`${T.length} of ${d.config.review_after_trades} trades`, "");
+  render();
+}).catch(e => { $("updated").textContent = "Could not load the data: " + e.message; });
 </script>
 </body>
 </html>

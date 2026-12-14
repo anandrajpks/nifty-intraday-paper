@@ -54,6 +54,23 @@ def md_table(rows):
     return "\n".join(out)
 
 
+def reference(t, months):
+    """What runs of N trades looked like in the past, so the forward test can be compared like with like."""
+    p, blocks = t.pnl.values, {}
+    for n in [5] + list(range(10, 210, 10)):
+        w = np.lib.stride_tricks.sliding_window_view(p, n)
+        eq = np.cumsum(w, axis=1)
+        fall = (eq - np.maximum(np.maximum.accumulate(eq, axis=1), 0)).min(axis=1)
+        pct = lambda x, q: [round(float(v), 1) for v in np.percentile(x, q)]
+        blocks[n] = {"total": pct(eq[:, -1], [5, 50, 95]), "win": pct(100 * (w > 0).mean(axis=1), [5, 50, 95]),
+                     "fall": pct(fall, [5, 50])}
+    win, loss = p[p > 0], p[p <= 0]
+    return {"blocks": blocks, "per_trade": round(float(p.mean())), "sd": round(float(p.std(ddof=1))),
+            "avg_win": round(float(win.mean())), "avg_loss": round(float(loss.mean())),
+            "profit_factor": round(float(win.sum() / -loss.sum()), 2), "trades_per_month": round(len(p) / months, 1),
+            "month_worst": round(float(t.groupby(t.entry_time.dt.strftime("%Y-%m")).pnl.sum().min()))}
+
+
 def main():
     candles, daily, vix = load()
     f = S.prepare(candles, daily)
@@ -87,7 +104,7 @@ def main():
                                                        for d in t.entry_time.dt.normalize().unique()))}
     out = {"from": f"{t.entry_time.min():%Y-%m-%d}", "to": f"{candles.index[-1]:%Y-%m-%d}", "summary": base,
            "yearly": yearly, "months_up": int((month > 0).sum()), "months": int(len(month)), "by_number": by_number,
-           "stress": stress, "checks": checks,
+           "stress": stress, "checks": checks, "reference": reference(t, len(month)),
            "equity": [[f"{d:%Y-%m-%d}", round(float(v))] for d, v in
                       t.groupby(t.entry_time.dt.normalize()).pnl.sum().cumsum().items()]}
     os.makedirs("docs", exist_ok=True)

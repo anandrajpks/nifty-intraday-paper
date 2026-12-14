@@ -9,6 +9,7 @@ A day is written to the ledger once, after it is complete, and never recalculate
 import json, os, shutil, sys, tempfile
 import numpy as np
 import pandas as pd
+import analytics as A
 import strategy as S
 
 DATA = os.path.join(S.HERE, "data")
@@ -131,13 +132,14 @@ def publish(candles, daily, preview, problems, now):
     ledger, fills, days = read("trades.csv"), read("real_fills.csv"), read("days.csv")
     lot = S.CFG["lot_size"]
     if len(ledger):
-        ledger["real_pnl"], ledger["real_entry"], ledger["real_exit"] = np.nan, np.nan, np.nan
+        ledger["real_pnl"], ledger["real_entry"], ledger["real_exit"], ledger["note"] = np.nan, np.nan, np.nan, ""
         for r in (fills.dropna(subset=["trade_id", "entry_premium", "exit_premium"]).itertuples() if len(fills) else []):
             m = ledger.trade_id == r.trade_id
             if not m.any():
                 problems.append(f"real_fills.csv: no trade called {r.trade_id}")
                 continue
             a, b = float(r.entry_premium), float(r.exit_premium)
+            ledger.loc[m, "note"] = "" if pd.isna(getattr(r, "note", "")) else str(r.note)
             ledger.loc[m, ["real_entry", "real_exit", "real_pnl"]] = [a, b, round((b - a) * lot - S.fees(a, True) - S.fees(b, False), 2)]
     totals = {"trades": int(len(ledger)), "days": int(len(days))}
     status, why = "RUNNING", ""
@@ -159,12 +161,20 @@ def publish(candles, daily, preview, problems, now):
         last = S.prepare(candles, daily).iloc[-1]
         levels = {k: clean(last[k]) for k in ("close", "r1", "s1", "rsi", "bb_up", "bb_lo", "st_line")}
         levels.update(time=clean(last.name), trend="UP" if last.st == 1 else "DOWN")
+    start, chart, daylog, details = pd.Timestamp(S.CFG["forward_start"]), {}, [], records(ledger) if len(ledger) else []
+    if len(stored) > 1:
+        f = S.prepare(candles, daily)
+        chart = A.charts(candles, f, daily, start)
+        daylog = A.day_log(candles, f, daily, days, ledger, start)
+        if len(ledger):
+            details = [{k: clean(v) for k, v in r.items()} for r in A.trade_details(ledger, f, daily)]
     out = {"updated": f"{now:%Y-%m-%d %H:%M} IST", "status": status, "why": why, "problems": problems,
            "forward_start": S.CFG["forward_start"], "config": S.CFG, "totals": {k: clean(v) for k, v in totals.items()},
            "levels": levels, "today": records(preview) if len(preview) else [],
-           "trades": records(ledger) if len(ledger) else []}
+           "trades": details, "days": daylog}
     os.makedirs(DOCS, exist_ok=True)
-    json.dump(out, open(os.path.join(DOCS, "data.json"), "w"), indent=1)
+    json.dump(out, open(os.path.join(DOCS, "data.json"), "w"), indent=1, allow_nan=False)
+    json.dump(chart, open(os.path.join(DOCS, "charts.json"), "w"), separators=(",", ":"), allow_nan=False)
     return out
 
 

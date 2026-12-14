@@ -49,5 +49,6 @@
   "trend": "UP"
  },
  "today": [],
- "trades": []
+ "trades": [],
+ "days": []
 }
