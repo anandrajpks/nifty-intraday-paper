@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-14 07:22 IST",
+ "updated": "2026-12-14 17:55 IST",
  "status": "RUNNING",
  "why": "",
  "problems": [],
@@ -35,20 +35,40 @@
  },
  "totals": {
   "trades": 0,
-  "days": 0
+  "days": 1
  },
  "levels": {
-  "close": 25941.95,
-  "r1": 25917.0,
-  "s1": 25613.15,
-  "rsi": 64.29,
-  "bb_up": 25954.44,
-  "bb_lo": 25880.87,
-  "st_line": 25885.19,
-  "time": "2026-12-11 15:30",
+  "close": 25885.85,
+  "r1": 26067.17,
+  "s1": 25663.17,
+  "rsi": 59.08,
+  "bb_up": 25883.24,
+  "bb_lo": 25828.54,
+  "st_line": 25821.74,
+  "time": "2026-12-14 15:30",
   "trend": "UP"
  },
  "today": [],
  "trades": [],
- "days": []
+ "days": [
+  {
+   "date": "2026-12-14",
+   "recorded": true,
+   "expiry": false,
+   "candles": 75,
+   "trades": 0,
+   "pnl": 0,
+   "open": 25989.15,
+   "high": 26045.05,
+   "low": 25798.35,
+   "close": 25885.85,
+   "r1": 26067.17,
+   "s1": 25663.17,
+   "rsi_max": 62.7,
+   "rsi_min": 30.6,
+   "call_candles": 0,
+   "put_candles": 0,
+   "why": "Price never closed above R1 or below S1"
+  }
+ ]
 }
