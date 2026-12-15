@@ -41,6 +41,7 @@ The Python ledger is the official record.
 | `backtest.py` | full history test → `BACKTEST.md`, `docs/backtest.json` |
 | `paper.py` | daily run → `data/trades.csv`, `docs/data.json`. `python paper.py selftest` checks it |
 | `config.json` | lot size, strike distance, trade limit, holidays, pricing constants |
+| `capture.py` | saves 5-minute and daily candles of Bank Nifty, Fin Nifty, Midcap Select, Nifty Next 50, Sensex, Gift Nifty and India VIX into `data/extra/` for later backtests. Capture only; `data/extra/status.json` shows which symbols Yahoo served |
 | `analytics.py` | extra dashboard information (rule values per trade, day log, charts). Changes no rule or record |
 | `docs/index.html` | the dashboard: Overview, Decision, Trades, Days, Chart, Checks, Risk & maths, Backtest, Rules & data |
 

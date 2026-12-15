@@ -26,6 +26,9 @@ jobs:
           python-version: "3.11"
       - run: pip install -r requirements.txt
       - run: python paper.py
+      - name: Capture other indices (data for later backtests only; a failure here never stops the paper run)
+        continue-on-error: true
+        run: python capture.py
       - name: Save the results in the repository
         run: |
           git config user.name "paper-bot"
