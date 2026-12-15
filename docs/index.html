@@ -280,7 +280,9 @@ const views = {
 
     const a = alerts();
     if (a.length) h += card("Needs attention", a.map(([c, k, t]) => `<div class="alert"><span class="lvl ${c}">${k}</span><span>${esc(t)}</span></div>`).join(""));
-    if (s.n) h += `<div class="grid2">${card("Running total", lineChart([{y:s.curve, c:"var(--accent)"}], {xl:["trade 1", "trade " + s.n]}))}${card("Fall from the highest point", lineChart([{y:s.curve.map((v, i) => v - Math.max(0, ...s.curve.slice(0, i + 1))), c:"var(--loss)"}], {xl:["trade 1", "trade " + s.n]}))}</div>`;
+    const curve = [0, ...(s.curve || [])], falls = curve.map((v, i) => v - Math.max(...curve.slice(0, i + 1)));      // both start at ₹0, before trade 1
+    const graph = (y, c) => s.n ? lineChart([{y, c}], {xl:["start", "trade " + s.n]}) : empty("The line starts with your first trade.");
+    h += `<div class="grid2">${card("Running total", graph(curve, "var(--accent)"))}${card("Fall from the highest point", graph(falls, "var(--loss)"))}</div>`;
 
     const L = D.levels, day = (D.days || []).slice().reverse()[0];
     const left = L ? card(`Levels on ${esc(L.time.slice(0, 10))} <span>last candle ${esc(L.time.slice(11))}</span>`, ladder(L)) : card("Levels", empty("No data yet."));
