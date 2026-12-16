@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-16 05:12 IST",
+ "updated": "2026-12-16 10:17 IST",
  "status": "RUNNING",
  "why": "",
  "problems": [],
@@ -38,17 +38,36 @@
   "days": 2
  },
  "levels": {
-  "close": 25939.55,
-  "r1": 26052.57,
-  "s1": 25804.27,
-  "rsi": 51.92,
-  "bb_up": 25968.44,
-  "bb_lo": 25905.55,
-  "st_line": 25969.35,
-  "time": "2026-12-15 15:30",
+  "close": 25749.05,
+  "r1": 26028.78,
+  "s1": 25793.83,
+  "rsi": 30.9,
+  "bb_up": 25990.9,
+  "bb_lo": 25672.14,
+  "st_line": 25832.23,
+  "time": "2026-12-16 10:15",
   "trend": "DOWN"
  },
- "today": [],
+ "today": [
+  {
+   "trade_id": "20261216-0940-PUT",
+   "date": "2026-12-16",
+   "side": "PUT",
+   "number_today": 1,
+   "entry_time": "2026-12-16 09:40",
+   "exit_time": "2026-12-16 10:15",
+   "entry_index": 25751.05,
+   "exit_index": 25749.05,
+   "strike": 25950,
+   "points": 2.0,
+   "reason": "still running",
+   "status": "OPEN",
+   "expiry": "2026-12-22",
+   "model_entry": 302.44,
+   "model_exit": 302.64,
+   "model_pnl": -179.13
+  }
+ ],
  "trades": [],
  "days": [
   {
@@ -88,6 +107,25 @@
    "call_candles": 0,
    "put_candles": 0,
    "why": "Expiry day: no trading by rule"
+  },
+  {
+   "date": "2026-12-16",
+   "recorded": false,
+   "expiry": false,
+   "candles": 12,
+   "trades": 0,
+   "pnl": 0,
+   "open": 25791.15,
+   "high": 25880.4,
+   "low": 25695.75,
+   "close": 25749.05,
+   "r1": 26028.78,
+   "s1": 25793.83,
+   "rsi_max": 34.4,
+   "rsi_min": 17.3,
+   "call_candles": 0,
+   "put_candles": 3,
+   "why": "Not recorded yet"
   }
  ]
 }
