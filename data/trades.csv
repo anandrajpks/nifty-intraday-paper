@@ -1,0 +1,2 @@
+trade_id,date,side,number_today,entry_time,exit_time,entry_index,exit_index,strike,points,reason,status,expiry,model_entry,model_exit,model_pnl
+20261216-0940-PUT,2026-12-16,PUT,1,2026-12-16 09:40,2026-12-16 15:15,25751.05,25657.65,25950,93.4,3:15 square-off,CLOSED,2026-12-22,302.44,357.02,3339.58
