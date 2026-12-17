@@ -2,10 +2,14 @@ name: Daily paper run
 
 on:
   schedule:
-    # GitHub often starts timed runs late or skips them, so there are three tries. Extra tries add nothing.
-    - cron: "17 10 * * 1-5"     # 15:47 IST, Monday to Friday
+    # GitHub timed runs are best effort: on 16 Dec all three were skipped and the first ran about 9 hours late.
+    # A run is safe to repeat (it rebuilds from the 60-day candle history), so there are six tries a day.
+    - cron: "17 10 * * 1-5"     # 15:47 IST
+    - cron: "23 11 * * 1-5"     # 16:53 IST
     - cron: "47 12 * * 1-5"     # 18:17 IST
+    - cron: "41 14 * * 1-5"     # 20:11 IST
     - cron: "17 16 * * 1-5"     # 21:47 IST
+    - cron: "37 1 * * 2-6"      # 07:07 IST next morning, catches anything missed
   workflow_dispatch:            # the "Run workflow" button; during market hours it shows a preview only
 
 permissions:
