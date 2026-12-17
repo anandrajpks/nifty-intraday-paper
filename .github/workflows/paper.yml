@@ -33,6 +33,9 @@ jobs:
       - name: Capture other indices (data for later backtests only; a failure here never stops the paper run)
         continue-on-error: true
         run: python capture.py
+      - name: Forward test of Bank Nifty and Sensex (a failure here never stops the Nifty test)
+        continue-on-error: true
+        run: python indices.py
       - name: Save the results in the repository
         run: |
           git config user.name "paper-bot"

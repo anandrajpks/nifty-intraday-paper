@@ -42,6 +42,7 @@ The Python ledger is the official record.
 | `paper.py` | daily run → `data/trades.csv`, `docs/data.json`. `python paper.py selftest` checks it |
 | `config.json` | lot size, strike distance, trade limit, holidays, pricing constants |
 | `capture.py` | saves 5-minute and daily candles of Bank Nifty, Fin Nifty, Midcap Select, Nifty Next 50, Sensex, Gift Nifty and India VIX into `data/extra/` for later backtests. Capture only; `data/extra/status.json` shows which symbols Yahoo served |
+| `indices.py`, `indices_config.json` | forward test of the same rules on Bank Nifty and Sensex from the captured candles. Records index points and percent (no option prices on Yahoo); each index skips its own expiry day; started 18 Dec 2026. Page: `docs/indices.html`. Never touches the Nifty ledger, `config.json` or `strategy.py` |
 | `analytics.py` | extra dashboard information (rule values per trade, day log, charts). Changes no rule or record |
 | `docs/index.html` | the dashboard: Overview, Decision, Trades, Days, Chart, Checks, Risk & maths, Backtest, Rules & data |
 

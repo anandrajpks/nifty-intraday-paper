@@ -1,0 +1,22 @@
+{
+  "banknifty": {
+    "label": "Bank Nifty",
+    "forward_start": "2026-12-18",
+    "lot": 30,
+    "strike_step": 100,
+    "itm_fraction": 0.008,
+    "rule": "Same rules as Nifty on the Bank Nifty chart. Buy a Bank Nifty monthly option about 0.8% in the money (lot 30).",
+    "expiry_rule": "Skips the monthly expiry day (last Tuesday of the month; a holiday moves it to the day before). Bank Nifty has no weekly options.",
+    "backtest": "Index only, 2017 to Feb 2023: 805 trades, +0.142% per trade (about 35 points), t 4.3, positive every year 2017 to 2022. No option-price test exists."
+  },
+  "sensex": {
+    "label": "Sensex",
+    "forward_start": "2026-12-18",
+    "lot": 20,
+    "strike_step": 100,
+    "target_premium": 500,
+    "rule": "Same rules as Nifty on the Sensex chart. Buy the current-week Sensex option whose premium is nearest Rs 500 (lot 20; becomes 25 from the January 2027 expiry).",
+    "expiry_rule": "Skips the Sensex weekly expiry day (Thursday; a holiday moves it to the day before). The monthly expiry is also a Thursday.",
+    "backtest": "Real option prices, May 2023 to Nov 2026: 478 trades, premium near Rs 500 gave +Rs 1.61 lakh (t 1.9), 2026 negative. Weak evidence."
+  }
+}

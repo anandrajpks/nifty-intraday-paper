@@ -1,0 +1,80 @@
+{
+ "updated": "2026-12-17 12:26 IST",
+ "indices": {
+  "banknifty": {
+   "label": "Bank Nifty",
+   "lot": 30,
+   "rule": "Same rules as Nifty on the Bank Nifty chart. Buy a Bank Nifty monthly option about 0.8% in the money (lot 30).",
+   "expiry_rule": "Skips the monthly expiry day (last Tuesday of the month; a holiday moves it to the day before). Bank Nifty has no weekly options.",
+   "forward_start": "2026-12-18",
+   "backtest": "Index only, 2017 to Feb 2023: 805 trades, +0.142% per trade (about 35 points), t 4.3, positive every year 2017 to 2022. No option-price test exists.",
+   "summary": {
+    "trades": 0
+   },
+   "trades": [],
+   "days": [],
+   "today": [],
+   "problems": [],
+   "levels": {
+    "close": 63247.15,
+    "r1": 64633.45,
+    "s1": 63740.05,
+    "rsi": 46.009,
+    "bb_up": 63386.294,
+    "bb_lo": 63166.976,
+    "st_line": 63158.227,
+    "time": "2026-12-16 15:30",
+    "trend": "UP"
+   }
+  },
+  "sensex": {
+   "label": "Sensex",
+   "lot": 20,
+   "rule": "Same rules as Nifty on the Sensex chart. Buy the current-week Sensex option whose premium is nearest Rs 500 (lot 20; becomes 25 from the January 2027 expiry).",
+   "expiry_rule": "Skips the Sensex weekly expiry day (Thursday; a holiday moves it to the day before). The monthly expiry is also a Thursday.",
+   "forward_start": "2026-12-18",
+   "backtest": "Real option prices, May 2023 to Nov 2026: 478 trades, premium near Rs 500 gave +Rs 1.61 lakh (t 1.9), 2026 negative. Weak evidence.",
+   "summary": {
+    "trades": 0
+   },
+   "trades": [],
+   "days": [],
+   "today": [],
+   "problems": [],
+   "levels": {
+    "close": 83528.24,
+    "r1": 84891.967,
+    "s1": 84120.327,
+    "rsi": 37.808,
+    "bb_up": 83700.749,
+    "bb_lo": 83504.155,
+    "st_line": 83733.719,
+    "time": "2026-12-16 15:30",
+    "trend": "DOWN"
+   }
+  }
+ },
+ "nifty": {
+  "label": "Nifty 50",
+  "lot": 65,
+  "forward_start": "2026-12-14",
+  "summary": {
+   "trades": 1,
+   "win_pct": 100.0,
+   "points": 93.4,
+   "avg_pct": 0.363,
+   "best": 93.4,
+   "worst": 93.4,
+   "worst_fall_points": 0.0
+  },
+  "trades": [
+   {
+    "trade_id": "20261216-0940-PUT",
+    "date": "2026-12-16",
+    "side": "PUT",
+    "points": 93.4,
+    "pct": 0.363
+   }
+  ]
+ }
+}
