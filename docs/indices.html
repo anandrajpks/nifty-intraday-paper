@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Three indices: forward test</title>
+<title>Nifty and Bank Nifty: forward test</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap">
 <style>
@@ -114,7 +114,7 @@ code{background:var(--neutral);padding:1px 5px;border-radius:4px;font-size:12.5p
 }
 </style>
 <style>
-.cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
 .cmp .card{margin:0}
 .cmp h3{margin:0 0 2px;font-size:16px}
 .cmp .big{font:600 34px/1.1 var(--num);margin:8px 0 2px}
@@ -124,13 +124,13 @@ code{background:var(--neutral);padding:1px 5px;border-radius:4px;font-size:12.5p
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 16px;margin:6px 0 12px}
 .kv div span{display:block;color:var(--muted);font-size:12.5px}.kv div b{font:600 18px var(--num)}
 .pill{display:inline-block;padding:2px 8px;border-radius:4px;font-size:12px;font-weight:600;background:var(--neutral)}
-@media(max-width:860px){.cmp{grid-template-columns:1fr}}
+@media(max-width:700px){.cmp{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div><h1>Nifty, Bank Nifty and Sensex: same rules, forward test</h1><div class="sub" id="updated">loading…</div></div>
+    <div><h1>Nifty and Bank Nifty: same rules, forward test</h1><div class="sub" id="updated">loading…</div></div>
     <div class="chips"><a class="chip" href="index.html">Nifty dashboard</a></div>
   </header>
   <div id="main"></div>
@@ -142,39 +142,42 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;
 const num = (v, d=2) => v == null ? "–" : Number(v).toLocaleString("en-IN", {maximumFractionDigits:d});
 const sgn = v => v == null ? "" : (v > 0 ? "gain" : v < 0 ? "loss" : "");
 const plus = (v, d=1) => v == null ? "–" : (v > 0 ? "+" : "") + num(v, d);
-function card(label, x, startNote){
+const rs = v => v == null ? "–" : (v < 0 ? "-" : v > 0 ? "+" : "") + "₹" + num(Math.abs(v), 0);
+function card(label, x, note){
   const s = x.summary || {trades:0};
-  if (!s.trades) return `<div class="card"><h3>${esc(label)}</h3><div class="sub">${esc(startNote)}</div><div class="big">No trades yet</div><div class="sub">Waiting for the first signal.</div></div>`;
-  return `<div class="card"><h3>${esc(label)}</h3><div class="sub">${esc(startNote)}</div>
-   <div class="big ${sgn(s.points)}">${plus(s.points)} pts</div><div class="sub">index points, all trades, one lot each</div>
-   <dl><dt>Trades</dt><dd>${s.trades}</dd><dt>Win rate</dt><dd>${num(s.win_pct,1)}%</dd><dt>Average per trade</dt><dd>${plus(s.avg_pct,3)}%</dd>
-   <dt>Worst fall (points)</dt><dd>${num(s.worst_fall_points,1)}</dd>${s.real_count ? `<dt>Your real rupees (${s.real_count} trades)</dt><dd class="${sgn(s.real_total)}">${plus(s.real_total,0)}</dd>` : ""}</dl></div>`;
+  if (!s.trades) return `<div class="card"><h3>${esc(label)}</h3><div class="sub">${esc(note)}</div><div class="big">No trades yet</div><div class="sub">Waiting for the first signal.</div></div>`;
+  const main = s.net_total != null ? `<div class="big ${sgn(s.net_total)}">${rs(s.net_total)}</div><div class="sub">net of slippage and every charge, one lot per trade</div>` : `<div class="big ${sgn(s.points)}">${plus(s.points)} pts</div><div class="sub">index points</div>`;
+  return `<div class="card"><h3>${esc(label)}</h3><div class="sub">${esc(note)}</div>${main}
+   <dl><dt>Trades</dt><dd>${s.trades}</dd><dt>Win rate (index)</dt><dd>${num(s.win_pct,1)}%</dd><dt>Index points</dt><dd class="${sgn(s.points)}">${plus(s.points)}</dd>
+   <dt>Average move per trade</dt><dd>${plus(s.avg_pct,3)}%</dd>${s.worst_fall_rs != null ? `<dt>Worst fall</dt><dd>${rs(s.worst_fall_rs)}</dd>` : ""}
+   ${s.charges_total != null ? `<dt>Before costs</dt><dd>${rs(s.gross_total)}</dd><dt>Slippage</dt><dd>-₹${num(s.slippage_total,0)}</dd><dt>Brokerage, STT, exchange, stamp, GST</dt><dd>-₹${num(s.charges_total,0)}</dd>` : ""}
+   ${s.real_count ? `<dt>Your real rupees (${s.real_count} trades)</dt><dd class="${sgn(s.real_total)}">${rs(s.real_total)}</dd>` : ""}</dl></div>`;
 }
-function tradeTable(ts, isIdx){
+function tradeTable(ts){
   if (!ts.length) return `<div class="empty">No trades recorded yet. A day is written once, after 15:45 IST.</div>`;
-  const rows = ts.slice().reverse().map(t => `<tr><td>${esc(t.date)}</td><td>${esc(String(t.entry_time).slice(11))}</td><td><span class="tag ${t.side}">${esc(t.side)}</span></td>
-   <td>${num(t.entry_index)}</td><td>${num(t.exit_index)}</td><td class="${sgn(t.points)}">${plus(t.points)}</td><td class="${sgn(t.pct)}">${plus(t.pct,3)}%</td>
-   <td>${esc(t.minutes)} min</td><td class="l">${esc(t.reason)}</td><td class="${sgn(t.real_pnl)}">${t.real_pnl == null ? "–" : plus(t.real_pnl,0)}</td></tr>`).join("");
-  return `<div class="tblwrap"><table><thead><tr><th>Date</th><th>In</th><th>Side</th><th>Entry</th><th>Exit</th><th>Points</th><th>Move</th><th>Held</th><th class="l">Exit reason</th><th>Real ₹</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  const rows = ts.slice().reverse().map(t => { const net = t.real_pnl ?? t.model_pnl; return `<tr><td>${esc(t.date)}</td><td>${esc(String(t.entry_time).slice(11))}</td><td><span class="tag ${t.side}">${esc(t.side)}</span></td>
+   <td>${num(t.entry_index)}</td><td>${num(t.exit_index)}</td><td class="${sgn(t.points)}">${plus(t.points)}</td>
+   <td>${num(t.model_entry)}</td><td>${num(t.model_exit)}</td><td>-${num((t.slippage||0)+(t.charges||0),0)}</td><td class="${sgn(net)}">${rs(net)}</td><td class="l">${esc(t.reason)}</td><td class="l">${esc(t.contract)}</td></tr>`; }).join("");
+  return `<div class="tblwrap"><table><thead><tr><th>Date</th><th>In</th><th>Side</th><th>Index in</th><th>Index out</th><th>Points</th><th>Option in</th><th>Option out</th><th>Costs ₹</th><th>Net ₹</th><th class="l">Exit reason</th><th class="l">Contract</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 function section(x){
   const lv = x.levels, tl = (x.today || []);
+  const st = x.status && x.status !== "RUNNING" ? `<div class="note">${esc(x.status)}: ${esc(x.why)}</div>` : "";
   const kv = lv ? `<div class="kv"><div><span>Last close (${esc(String(lv.time).slice(5))})</span><b>${num(lv.close)}</b></div><div><span>Trend</span><b>${esc(lv.trend)}</b></div>
    <div><span>RSI</span><b>${num(lv.rsi,1)}</b></div><div><span>Pivot R1 (calls need above)</span><b>${num(lv.r1)}</b></div><div><span>Pivot S1 (puts need below)</span><b>${num(lv.s1)}</b></div></div>` : "";
   const open = tl.length ? `<div class="note">Today so far: ${tl.map(t => esc(t.side) + " at " + num(t.entry_index) + " (" + esc(t.status) + ")").join(", ")}. Preview only until 15:45 IST.</div>` : "";
-  const last = x.trades.length ? x.trades[x.trades.length-1] : null;
-  const hint = last && last.contract ? `<div class="sub" style="margin-bottom:10px">Latest signal contract: ${esc(last.contract)}</div>` : "";
   const probs = (x.problems || []).map(p => `<div class="note">${esc(p)}</div>`).join("");
-  return `<section class="card sect"><h2>${esc(x.label)}<span>started ${esc(x.forward_start)} · lot ${x.lot}</span></h2>${probs}${open}${kv}
-   <p class="sub" style="max-width:75ch">${esc(x.rule)}<br>${esc(x.expiry_rule)}<br><b>Backtest:</b> ${esc(x.backtest)}</p>${hint}${tradeTable(x.trades)}
-   <p class="sub">${x.days.length} day${x.days.length==1?"":"s"} recorded, ${x.days.filter(d => d.expiry_day).length} skipped as expiry days. To see rupees, add the premiums you paid and got to <code>data/${esc(x.key)}/real_fills.csv</code> (trade_id, entry_premium, exit_premium, note).</p></section>`;
+  return `<section class="card sect"><h2>${esc(x.label)}<span>started ${esc(x.forward_start)} · lot ${x.lot} · stops at -₹${num(x.limits.stop,0)}, review after ${x.limits.review} trades</span></h2>${st}${probs}${open}${kv}
+   <p class="sub" style="max-width:75ch">${esc(x.rule)}<br>${esc(x.expiry_rule)}<br><b>Backtest:</b> ${esc(x.backtest)}</p>
+   <div class="note">${esc(x.pricing_note)}</div>${tradeTable(x.trades)}
+   <p class="sub">${x.days.length} day${x.days.length==1?"":"s"} recorded, ${x.days.filter(d => d.expiry_day).length} skipped as expiry days. Costs: slippage as in the Nifty test, plus brokerage ₹20 an order, STT on the sell, exchange fee, stamp duty on the buy and GST.</p></section>`;
 }
 fetch("indices.json?_=" + Date.now()).then(r => r.json()).then(d => {
   $("updated").textContent = "Updated " + d.updated;
   const ix = Object.entries(d.indices).map(([k, v]) => Object.assign({key:k}, v));
   const n = d.nifty;
-  $("main").innerHTML = `<div class="note">All three run the same frozen rules with one lot, so the flow can be compared. Index points are the common measure: Yahoo has no option prices, so there is no modelled rupee result for Bank Nifty or Sensex. 50 trades can show a strategy is broken; they cannot prove an edge.</div>
-   <div class="cmp">${card("Nifty 50", n, "started " + n.forward_start + " · lot " + n.lot)}${ix.map(x => card(x.label, x, "started " + x.forward_start + " · lot " + x.lot)).join("")}</div>
+  $("main").innerHTML = `<div class="note">Both run the same frozen rules with one lot, so the flow can be compared. They are not independent: Nifty and Bank Nifty gave the same direction on about 9 days in 10 in the backtest, so a result on one is not a second proof of the other. Bank Nifty's question is whether the bank-only index pays more per trade. 50 trades can show a strategy is broken; they cannot prove an edge.</div>
+   <div class="cmp">${card("Nifty 50", n, "started " + n.forward_start + " · lot " + n.lot)}${ix.map(x => card(x.label, x, "started " + x.forward_start + " · lot " + x.lot + " · modelled prices")).join("")}</div>
    ${ix.map(section).join("")}`;
 }).catch(e => { $("updated").textContent = "Could not load indices.json: " + e; });
 </script>

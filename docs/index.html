@@ -395,7 +395,7 @@ $("main").addEventListener("click", e => {
   else if (row) {
     if (row.nextElementSibling?.classList.contains("more")) return row.nextElementSibling.remove();
     const t = T.find(x => x.trade_id === row.dataset.row);
-    row.insertAdjacentHTML("afterend", `<tr class="more"><td colspan="11">Trade id <code>${esc(t.trade_id)}</code> · expiry ${esc(t.expiry)} (${t.days_to_expiry} days) · held ${t.minutes} min · India VIX ${num(t.vix)} · best +${num(t.mfe)} and worst -${num(t.mae)} Nifty points · RSI at entry ${num(t.e_rsi)}${t.note ? " · your note: " + esc(t.note) : ""}</td></tr>`);
+    row.insertAdjacentHTML("afterend", `<tr class="more"><td colspan="11">Trade id <code>${esc(t.trade_id)}</code> · expiry ${esc(t.expiry)} (${t.days_to_expiry} days) · held ${t.minutes} min · India VIX ${num(t.vix)} · best +${num(t.mfe)} and worst -${num(t.mae)} Nifty points · money: before costs ${num(t.gross)}, slippage -${num(t.slippage)}, brokerage + STT + exchange + stamp + GST -${num(t.charges)}, modelled net ${num(t.model_pnl)} · RSI at entry ${num(t.e_rsi)}${t.note ? " · your note: " + esc(t.note) : ""}</td></tr>`);
   }
 });
 $("main").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("tr.click")) { e.preventDefault(); e.target.click(); } });

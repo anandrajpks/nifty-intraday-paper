@@ -18,6 +18,11 @@ def trade_details(ledger, f, daily):
     for t in ledger.to_dict("records"):
         a, b = pd.Timestamp(t["entry_time"]), pd.Timestamp(t["exit_time"])
         d = dict(t)
+        p0, p1 = t.get("model_entry"), t.get("model_exit")
+        if p0 is not None and p1 is not None and not (pd.isna(p0) or pd.isna(p1)):      # display only: how the net rupees are made up
+            lot, pr = S.CFG["lot_size"], S.CFG["pricing"]
+            d.update(gross=_r((p1 - p0) * lot), slippage=_r(sum(max(pr["slippage_min_points"], pr["slippage_pct"] * x) for x in (p0, p1)) * lot),
+                     charges=_r(S.fees(p0, True) + S.fees(p1, False)))
         if a in f.index and b in f.index:
             e, x = f.loc[a], f.loc[b]
             sign = 1 if t["side"] == "CALL" else -1
