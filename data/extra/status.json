@@ -1,25 +1,25 @@
 {
  "banknifty": {
-  "candles": 4571,
-  "days": 61,
+  "candles": 4646,
+  "days": 62,
   "days_short_of_75_candles": [
    "2026-09-21",
    "2026-10-15"
   ],
   "first": "2026-09-17",
-  "last": "2026-12-16 15:30",
+  "last": "2026-12-17 15:30",
   "state": "ok",
   "symbol": "^NSEBANK"
  },
  "finnifty": {
-  "candles": 4571,
-  "days": 61,
+  "candles": 4646,
+  "days": 62,
   "days_short_of_75_candles": [
    "2026-09-21",
    "2026-10-15"
   ],
   "first": "2026-09-17",
-  "last": "2026-12-16 15:30",
+  "last": "2026-12-17 15:30",
   "state": "ok",
   "symbol": "NIFTY_FIN_SERVICE.NS"
  },
@@ -28,50 +28,50 @@
   "symbol": null
  },
  "indiavix": {
-  "candles": 4571,
-  "days": 61,
+  "candles": 4646,
+  "days": 62,
   "days_short_of_75_candles": [
    "2026-09-21",
    "2026-10-15"
   ],
   "first": "2026-09-17",
-  "last": "2026-12-16 15:30",
+  "last": "2026-12-17 15:30",
   "state": "ok",
   "symbol": "^INDIAVIX"
  },
  "midcpnifty": {
-  "candles": 4571,
-  "days": 61,
+  "candles": 4646,
+  "days": 62,
   "days_short_of_75_candles": [
    "2026-09-21",
    "2026-10-15"
   ],
   "first": "2026-09-17",
-  "last": "2026-12-16 15:30",
+  "last": "2026-12-17 15:30",
   "state": "ok",
   "symbol": "NIFTY_MID_SELECT.NS"
  },
  "niftynext50": {
-  "candles": 4571,
-  "days": 61,
+  "candles": 4646,
+  "days": 62,
   "days_short_of_75_candles": [
    "2026-09-21",
    "2026-10-15"
   ],
   "first": "2026-09-17",
-  "last": "2026-12-16 15:30",
+  "last": "2026-12-17 15:30",
   "state": "ok",
   "symbol": "^NSMIDCP"
  },
  "sensex": {
-  "candles": 4571,
-  "days": 61,
+  "candles": 4646,
+  "days": 62,
   "days_short_of_75_candles": [
    "2026-09-21",
    "2026-10-15"
   ],
   "first": "2026-09-17",
-  "last": "2026-12-16 15:30",
+  "last": "2026-12-17 15:30",
   "state": "ok",
   "symbol": "^BSESN"
  }
