@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-17 04:33 IST",
+ "updated": "2026-12-17 12:29 IST",
  "status": "RUNNING",
  "why": "",
  "problems": [],
@@ -45,17 +45,36 @@
   "model_total_same_trades": 0.0
  },
  "levels": {
-  "close": 25651.25,
-  "r1": 26028.78,
-  "s1": 25793.83,
-  "rsi": 38.12,
-  "bb_up": 25702.53,
-  "bb_lo": 25639.49,
-  "st_line": 25704.67,
-  "time": "2026-12-16 15:30",
-  "trend": "DOWN"
+  "close": 25643.35,
+  "r1": 25819.07,
+  "s1": 25575.67,
+  "rsi": 61.26,
+  "bb_up": 25655.11,
+  "bb_lo": 25533.36,
+  "st_line": 25566.52,
+  "time": "2026-12-17 12:25",
+  "trend": "UP"
  },
- "today": [],
+ "today": [
+  {
+   "trade_id": "20261217-0920-PUT",
+   "date": "2026-12-17",
+   "side": "PUT",
+   "number_today": 1,
+   "entry_time": "2026-12-17 09:20",
+   "exit_time": "2026-12-17 10:45",
+   "entry_index": 25530.65,
+   "exit_index": 25593.15,
+   "strike": 25750,
+   "points": -62.5,
+   "reason": "SuperTrend flipped",
+   "status": "CLOSED",
+   "expiry": "2026-12-22",
+   "model_entry": 304.91,
+   "model_exit": 260.64,
+   "model_pnl": -3058.48
+  }
+ ],
  "trades": [
   {
    "trade_id": "20261216-0940-PUT",
@@ -156,6 +175,25 @@
    "call_candles": 0,
    "put_candles": 7,
    "why": ""
+  },
+  {
+   "date": "2026-12-17",
+   "recorded": false,
+   "expiry": false,
+   "candles": 38,
+   "trades": 0,
+   "pnl": 0,
+   "open": 25596.2,
+   "high": 25655.5,
+   "low": 25456.2,
+   "close": 25643.35,
+   "r1": 25819.07,
+   "s1": 25575.67,
+   "rsi_max": 65.7,
+   "rsi_min": 19.1,
+   "call_candles": 0,
+   "put_candles": 4,
+   "why": "Not recorded yet"
   }
  ]
 }
