@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-18 12:39 IST",
+ "updated": "2026-12-18 19:51 IST",
  "status": "RUNNING",
  "why": "",
  "problems": [],
@@ -35,7 +35,7 @@
  },
  "totals": {
   "trades": 2,
-  "days": 4,
+  "days": 5,
   "model_total": 281.1,
   "win_pct": 50.0,
   "total": 281.1,
@@ -45,14 +45,14 @@
   "model_total_same_trades": 0.0
  },
  "levels": {
-  "close": 25742.25,
+  "close": 25808.1,
   "r1": 25741.3,
   "s1": 25517.55,
-  "rsi": 56.52,
-  "bb_up": 25781.63,
-  "bb_lo": 25703.94,
-  "st_line": 25702.5,
-  "time": "2026-12-18 12:35",
+  "rsi": 68.65,
+  "bb_up": 25808.39,
+  "bb_lo": 25750.44,
+  "st_line": 25765.05,
+  "time": "2026-12-18 15:30",
   "trend": "UP"
  },
  "today": [],
@@ -237,22 +237,22 @@
   },
   {
    "date": "2026-12-18",
-   "recorded": false,
+   "recorded": true,
    "expiry": false,
-   "candles": 40,
+   "candles": 75,
    "trades": 0,
    "pnl": 0,
    "open": 25709.6,
-   "high": 25785.2,
+   "high": 25819.05,
    "low": 25543.4,
-   "close": 25742.25,
+   "close": 25808.1,
    "r1": 25741.3,
    "s1": 25517.55,
    "rsi_max": 70.3,
    "rsi_min": 35.8,
    "call_candles": 0,
    "put_candles": 0,
-   "why": "Not recorded yet"
+   "why": "The four conditions never met on the same candle"
   }
  ]
 }
