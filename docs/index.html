@@ -23,6 +23,9 @@ h2{font-size:16px;margin:0 0 12px;font-weight:600}
 h2 span{color:var(--muted);font-weight:400;font-size:13.5px;margin-left:6px}
 .sub{color:var(--muted);font-size:13px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.switch{display:flex;gap:2px;background:var(--neutral);border-radius:8px;padding:3px;width:100%;max-width:280px}
+.switch a{flex:1;display:flex;align-items:center;justify-content:center;min-height:38px;border-radius:6px;color:var(--muted);text-decoration:none;font-weight:600;font-size:14px}
+.switch a.sel{background:var(--card);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .chip,.tag,.lvl{display:inline-block;padding:2px 8px;border-radius:4px;font-size:12px;font-weight:600;background:var(--neutral);color:var(--text)}
 .on,.CALL,.ok{background:var(--gain-bg);color:var(--gain)}.bad,.PUT,.STOP{background:var(--loss-bg);color:var(--loss)}.warn{background:var(--warn-bg);color:var(--warn)}
 nav{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);margin-bottom:16px}
@@ -119,7 +122,7 @@ code{background:var(--neutral);padding:1px 5px;border-radius:4px;font-size:12.5p
   <header>
     <div><h1>Nifty intraday paper test</h1><div class="sub" id="updated">loading…</div></div>
     <div class="chips" id="chips"></div>
-    <a class="chip" href="indices.html" style="text-decoration:none">Bank Nifty and Sensex</a>
+    <div class="switch" id="switch" role="group" aria-label="Index"></div>
   </header>
   <div id="notes"></div>
   <nav id="nav"></nav>
@@ -130,10 +133,13 @@ code{background:var(--neutral);padding:1px 5px;border-radius:4px;font-size:12.5p
 const REPO = "https://github.com/anandrajpks/nifty-intraday-paper";
 // Measured 14 Dec 2026 on real 1-minute option prices (not part of the forward test).
 const REAL_CHECK = {span:"Nov 2021 to Nov 2026", trades:657, model:266535, real:302542, triple:190901, late:248382, fall:-50200};
-const TABS = [["overview","Overview"],["decide","Decision"],["trades","Trades"],["days","Days"],["chart","Chart"],["checks","Checks"],["maths","Risk & maths"],["backtest","Backtest"],["rules","Rules & data"]];
+const TABS = [["overview","Overview"],["decide","Decision"],["trades","Trades"],["costs","Costs"],["days","Days"],["chart","Chart"],["checks","Checks"],["maths","Risk & maths"],["backtest","Backtest"],["rules","Rules & data"],["both","Both indices"]];
+const IDX = new URLSearchParams(location.search).get("index") === "banknifty" ? "banknifty" : "nifty";
+const NAME = IDX === "banknifty" ? "Bank Nifty" : "Nifty", BASE = IDX === "banknifty" ? "banknifty/" : "", DATA_PATH = IDX === "banknifty" ? "data/banknifty" : "data";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const num = v => v == null ? "–" : Number(v).toLocaleString("en-IN", {maximumFractionDigits:2});
+const pct = v => String(+(v * 100).toFixed(4)) + "%";
 const rs = v => v == null ? "–" : (v < 0 ? "-" : v > 0 ? "+" : "") + "₹" + Math.abs(Math.round(v)).toLocaleString("en-IN");
 const money = v => `<span class="${v == null || !v ? "" : v < 0 ? "loss" : "gain"}">${rs(v)}</span>`;
 const sum = a => a.reduce((s, v) => s + v, 0);
@@ -144,7 +150,7 @@ const kpi = (l, v, d) => `<div class="card kpi"><div class="l">${l}</div><div cl
 const tag = (t, c) => `<span class="tag ${c || t}">${esc(t)}</span>`;
 const empty = t => `<div class="empty">${t}</div>`;
 
-let D, B, C, T = [], sideFilter = "ALL", chartDay = null;
+let D, B, C, OTHER, T = [], sideFilter = "ALL", chartDay = null;
 
 /* ---------- numbers ---------- */
 const pnl = t => t.real_pnl ?? t.model_pnl;                       // real where entered, otherwise modelled
@@ -287,7 +293,7 @@ const views = {
 
     const L = D.levels, day = (D.days || []).slice().reverse()[0];
     const left = L ? card(`Levels on ${esc(L.time.slice(0, 10))} <span>last candle ${esc(L.time.slice(11))}</span>`, ladder(L)) : card("Levels", empty("No data yet."));
-    const right = card("Last recorded day", day ? `<div class="facts">${table(["", ""], [["Date", esc(day.date)], ["Trades", day.trades], ["Result", money(day.pnl)], ["Nifty close", num(day.close)], ["High / low", `${num(day.high)} / ${num(day.low)}`], ["RSI range", `${day.rsi_min} to ${day.rsi_max}`]])}</div>${day.why ? `<p class="empty">${esc(day.why)}.</p>` : ""}<div class="bar" style="margin:10px 0 0"><button data-day="${day.date}">See the chart</button></div>` : empty(`The first test day is ${esc(D.forward_start)}.`));
+    const right = card("Last recorded day", day ? `<div class="facts">${table(["", ""], [["Date", esc(day.date)], ["Trades", day.trades], ["Result", money(day.pnl)], [`${NAME} close`, num(day.close)], ["High / low", `${num(day.high)} / ${num(day.low)}`], ["RSI range", `${day.rsi_min} to ${day.rsi_max}`]])}</div>${day.why ? `<p class="empty">${esc(day.why)}.</p>` : ""}<div class="bar" style="margin:10px 0 0"><button data-day="${day.date}">See the chart</button></div>` : empty(`The first test day is ${esc(D.forward_start)}.`));
     h += `<div class="split">${left}${right}</div>`;
     if (D.today.length) h += card("Today so far <span>not yet in the ledger</span>", table(["Side","Strike","In","Out","Model ₹"], D.today.map(x => [tag(x.side), x.strike, esc(x.entry_time.slice(11)), x.status === "OPEN" ? "OPEN" : esc(x.exit_time.slice(11)), money(x.model_pnl)])));
     return h;
@@ -320,7 +326,7 @@ const views = {
     const bar = `<div class="bar">${["ALL","CALL","PUT"].map(v => `<button data-side="${v}" class="${v === sideFilter ? "sel" : ""}">${v}</button>`).join("")}<button data-csv="trades">Download CSV</button></div>`;
     if (!list.length) return card("Buy and sell log", bar + empty("No trades recorded yet."));
     const rows = list.map(x => [esc(x.date), tag(x.side), money(x.model_pnl), money(x.real_pnl), x.strike, `${esc(x.entry_time.slice(11))} @ ${num(x.entry_index)}`, `${esc(x.exit_time.slice(11))} @ ${num(x.exit_index)}`, num(x.points), `${num(x.model_entry)} → ${num(x.model_exit)}`, x.real_entry == null ? "–" : `${num(x.real_entry)} → ${num(x.real_exit)}`, esc(x.reason)]);
-    return card("Buy and sell log <span>tap a row for details</span>", bar + table(["Date","Side","Model ₹","Your ₹","Strike","Buy (Nifty)","Sell (Nifty)","Points","Model premium","Your premium","Why sold"], rows, i => ` class="click" tabindex="0" data-row="${esc(list[i].trade_id)}"`));
+    return card("Buy and sell log <span>tap a row for details</span>", bar + table(["Date","Side","Model ₹","Your ₹","Strike",`Buy (${NAME})`,`Sell (${NAME})`,"Points","Model premium","Your premium","Why sold"], rows, i => ` class="click" tabindex="0" data-row="${esc(list[i].trade_id)}"`));
   },
   days() {
     const l = (D.days || []).slice().reverse();
@@ -334,15 +340,15 @@ const views = {
     if (!keys.includes(chartDay)) chartDay = keys[0];
     const d = C[chartDay];
     return card("5-minute chart", `<div class="bar"><select id="pick">${keys.map(k => `<option value="${k}" ${k === chartDay ? "selected" : ""}>${k}${C[k].practice ? " (practice)" : ""}</option>`).join("")}</select>${d.practice ? tag("PRACTICE DAY · NOT COUNTED", "warn") : tag("TEST DAY", "ok")}</div><div class="scroll">${candleChart(d)}</div><div class="sub">Triangle: buy. Circle: sell. Thick line: SuperTrend. Thin lines: Bollinger bands. Dashed: R1 and S1.</div>`
-      + (d.trades.length ? table(["Side","Buy","Sell","Nifty points"], d.trades.map(t => [tag(t.side), t.entry, t.exit, num(t.points)])) : empty("No signal on this day.")));
+      + (d.trades.length ? table(["Side","Buy","Sell",`${NAME} points`], d.trades.map(t => [tag(t.side), t.entry, t.exit, num(t.points)])) : empty("No signal on this day.")));
   },
   checks() {
     if (!T.length) return card("Proof that each buy passed all four rules", empty("Appears with the first trade. Each row will show the values the rules saw at entry and at exit."));
     const yes = (ok, text) => `${ok ? "✓" : "✗"} <span class="${ok ? "gain" : "loss"}">${text}</span>`;
     const l = T.slice().reverse();
-    return card("Proof that each buy passed all four rules", table(["Trade","Nifty at entry","SuperTrend","RSI","R1 / S1","Bollinger","Exit: Nifty","Exit: SuperTrend","Exit: RSI","Why sold"],
+    return card("Proof that each buy passed all four rules", table(["Trade",`${NAME} at entry`,"SuperTrend","RSI","R1 / S1","Bollinger",`Exit: ${NAME}`,"Exit: SuperTrend","Exit: RSI","Why sold"],
       l.map(t => [`${tag(t.side)} ${esc(t.date)} ${esc(t.entry_time.slice(11))}`, num(t.e_close), yes(t.ok_trend, num(t.e_st)), yes(t.ok_rsi, num(t.e_rsi)), yes(t.ok_level, num(t.e_level)), yes(t.ok_band, num(t.e_band)), num(t.x_close), `${num(t.x_st)} (${t.x_trend})`, num(t.x_rsi), esc(t.reason)])))
-      + card("How far each trade ran <span>Nifty points after entry: best (MFE) and worst (MAE)</span>", table(["Trade","Held (min)","Best","Worst","Finished","Kept of the best"],
+      + card(`How far each trade ran <span>${NAME} points after entry: best (MFE) and worst (MAE)</span>`, table(["Trade","Held (min)","Best","Worst","Finished","Kept of the best"],
         l.map(t => [`${tag(t.side)} ${esc(t.date)}`, t.minutes, num(t.mfe), num(t.mae), num(t.points), t.mfe > 0 ? Math.round(100 * t.points / t.mfe) + "%" : "–"])));
   },
   maths() {
@@ -358,19 +364,45 @@ const views = {
     return card("Measures <span>forward test against the backtest</span>", table(["Measure","Forward test","Backtest","How it is calculated"], m.map(r => [r[0], r[1], r[2], `<span class="sub">${r[3]}</span>`])))
       + `<div class="grid2">${group("Calls and puts", t => t.side, "Side")}${group("By entry hour", t => t.entry_time.slice(11, 13) + ":00", "Hour")}${group("By weekday", t => t.weekday || "–", "Day")}${group("By days to expiry", t => t.days_to_expiry ?? "–", "Days")}${group("By trade number in the day", t => t.number_today, "Trade no.")}${group("By reason for selling", t => t.reason, "Reason")}${group("By India VIX", t => t.vix == null ? "–" : t.vix < 12 ? "under 12" : t.vix < 16 ? "12 to 16" : "16 and over", "VIX")}${group("By month", t => t.date.slice(0, 7), "Month")}</div>`;
   },
+  costs() {
+    const cs = T.filter(t => t.gross != null), p = D.config.pricing;
+    const note = `<div class="sub">Charges as at Zerodha: brokerage ₹${num(p.brokerage_per_order)} per executed order (two orders a trade), STT ${pct(p.stt_sell)} of the sell value, exchange fee ${pct(p.exchange_txn)}, stamp duty ${pct(p.stamp_buy)} of the buy value, GST ${pct(p.gst)} on brokerage and exchange fee. Slippage is the larger of ₹${num(p.slippage_min_points)} or ${pct(p.slippage_pct)} of the premium, on each side, per unit. SEBI turnover fee (₹10 a crore) is not deducted; it is about ₹${num(sum(cs.map(t => t.c_sebi || 0)), 2)} so far.</div>`;
+    if (!cs.length) return card("Costs", empty("Appears with the first trade. Every modelled result is already net of slippage and all charges.") + note);
+    const k = key => sum(cs.map(t => t[key] || 0)), net = sum(cs.map(t => t.model_pnl)), neg = v => money(-v);
+    const totals = table(["", "Amount"], [["Before costs (premium sold − premium bought, one lot)", money(k("gross"))], ["Slippage", neg(k("slippage"))], [`Brokerage (₹${num(p.brokerage_per_order)} × 2 orders × ${cs.length} trades)`, neg(k("c_brok"))], ["STT", neg(k("c_stt"))], ["Exchange fee", neg(k("c_exch"))], ["Stamp duty", neg(k("c_stamp"))], ["GST", neg(k("c_gst"))], ["<b>Net (modelled)</b>", `<b>${money(net)}</b>`]].concat(T.some(t => t.real_pnl != null) ? [["Net on trades where you entered real premiums", money(sum(T.filter(t => t.real_pnl != null).map(t => t.real_pnl)))]] : []));
+    const rows = cs.slice().reverse().map(t => [esc(t.date) + " " + tag(t.side), money(t.gross), neg(t.slippage), neg(t.c_brok), neg(t.c_stt), neg(t.c_exch), neg(t.c_stamp), neg(t.c_gst), money(t.model_pnl), t.real_pnl == null ? "–" : money(t.real_pnl)]);
+    rows.push(["<b>Total</b>", money(k("gross")), neg(k("slippage")), neg(k("c_brok")), neg(k("c_stt")), neg(k("c_exch")), neg(k("c_stamp")), neg(k("c_gst")), money(net), "–"].map((c, i) => i ? c : c));
+    return card("Costs so far <span>where the money goes, all trades</span>", totals + note) + card("Costs by trade", table(["Trade", "Before costs", "Slippage", "Brokerage", "STT", "Exchange", "Stamp", "GST", "Net (model)", "Your ₹"], rows));
+  },
+  both() {
+    const roll = (d, trades) => { const x = (trades || []).filter(t => t.model_pnl != null), q = stats(x); return {d, x, q, gross: sum(x.map(t => t.gross || 0)), slip: sum(x.map(t => t.slippage || 0)), chg: sum(x.map(t => t.charges || 0))}; };
+    const items = [["Nifty 50", IDX === "nifty" ? D : OTHER], ["Bank Nifty", IDX === "banknifty" ? D : OTHER]].filter(a => a[1]).map(([n, d]) => [n, roll(d, d.trades)]);
+    if (items.length < 2) return card("Both indices", empty("The other index has no data yet."));
+    const f = (n, r, g) => g(r);
+    const head = ["", ...items.map(i => i[0])];
+    const row = (label, g) => [label, ...items.map(([n, r]) => g(r))];
+    const t1 = table(head, [row("Started", r => esc(r.d.forward_start)), row("Status", r => tag(r.d.status, {RUNNING:"ok", REVIEW:"warn", STOP:"bad"}[r.d.status] || "")), row("Trades", r => r.q.n || 0), row("Won", r => r.q.n ? Math.round(r.q.win) + "%" : "–"),
+      row("Before costs", r => r.q.n ? money(r.gross) : "–"), row("Slippage", r => r.q.n ? money(-r.slip) : "–"), row("Brokerage, STT, exchange, stamp, GST", r => r.q.n ? money(-r.chg) : "–"), row("<b>Net</b>", r => r.q.n ? `<b>${money(r.q.total)}</b>` : "–"), row("Worst fall", r => r.q.n ? money(r.q.fall) : "–"), row("One lot", r => r.d.config.lot_size)]);
+    const days = new Map();
+    for (const [n, r] of items) for (const d of r.d.days || []) { const e = days.get(d.date) || {}; e[n] = d; days.set(d.date, e); }
+    const cell = d => !d ? "–" : d.expiry ? "expiry day" : d.trades ? `${d.trades} trade${d.trades > 1 ? "s" : ""} ${money(d.pnl)}` : "no trade";
+    const t2 = days.size ? table(["Day", ...items.map(i => i[0])], [...days].sort((a, b) => b[0].localeCompare(a[0])).map(([dt, e]) => [esc(dt), ...items.map(([n]) => cell(e[n]))])) : empty("No days recorded yet.");
+    return card("Both indices, same rules", `<div class="sub" style="margin-bottom:10px;max-width:70ch">They are not independent. In the backtest Nifty and Bank Nifty took the same direction on about 9 trading days in 10, and their daily results moved together (correlation about 0.8). A good result on one is not a second proof of the other. Bank Nifty's own question: does the bank-only index pay more per trade? Bank Nifty rupees are modelled; Nifty's are checked against real prices.</div>` + t1)
+      + card("Day by day", t2);
+  },
   backtest() {
     if (!B) return card("Backtest", empty("backtest.json is missing."));
     const s = B.summary;
-    return `<div class="kpis">${kpi("Total", money(s.total), `${esc(B.from)} to ${esc(B.to)}`)}${kpi("Trades", num(s.trades), `won ${s.win_pct}%`)}${kpi("Worst fall", money(s.worst_fall), `${s.losses_in_a_row} losses in a row`)}${kpi("Months up", `${B.months_up} of ${B.months}`)}</div>`
+    return (IDX === "banknifty" ? `<div class="note">Modelled, not measured: monthly option 500 points in the money, lot 30, implied volatility assumed 1.2 × India VIX, no extra decay (so the "time decay doubled" line equals "as modelled"). Data ends Feb 2023. Bank Nifty also had weekly options then; this backtest uses the monthly contract the forward test uses.</div>` : "") + `<div class="kpis">${kpi("Total", money(s.total), `${esc(B.from)} to ${esc(B.to)}`)}${kpi("Trades", num(s.trades), `won ${s.win_pct}%`)}${kpi("Worst fall", money(s.worst_fall), `${s.losses_in_a_row} losses in a row`)}${kpi("Months up", `${B.months_up} of ${B.months}`)}</div>`
       + card("Running total <span>₹, modelled prices</span>", lineChart([{y:B.equity.map(x => x[1]), c:"var(--accent)", w:1.5, dash:false}], {xl:[B.from, B.to]}))
       + `<div class="grid2">${card("Year by year", table(["Year","Trades","Won","Calls","Puts","Total"], B.yearly.map(y => [y.year, y.trades, y.win_pct + "%", money(y.calls), money(y.puts), money(y.total)])))}${card("If things are worse than modelled", table(["If…","Total"], B.stress.map(x => [esc(x.case), money(x.total)])))}</div>`
-      + card(`Check on real option prices <span>${REAL_CHECK.span}, ${REAL_CHECK.trades} of the same trades</span>`, table(["Pricing","Total"], [["Model", money(REAL_CHECK.model)], ["Real prices", money(REAL_CHECK.real)], ["Real, slippage tripled", money(REAL_CHECK.triple)], ["Real, filled 1 minute late", money(REAL_CHECK.late)], ["Worst fall on real prices", money(REAL_CHECK.fall)]]) + `<div class="sub">This checks the pricing, not the future: the rules were chosen using these same years.</div>`);
+      + (IDX === "nifty" ? card(`Check on real option prices <span>${REAL_CHECK.span}, ${REAL_CHECK.trades} of the same trades</span>`, table(["Pricing","Total"], [["Model", money(REAL_CHECK.model)], ["Real prices", money(REAL_CHECK.real)], ["Real, slippage tripled", money(REAL_CHECK.triple)], ["Real, filled 1 minute late", money(REAL_CHECK.late)], ["Worst fall on real prices", money(REAL_CHECK.fall)]]) + `<div class="sub">This checks the pricing, not the future: the rules were chosen using these same years.</div>`) : card("Check on real option prices", empty(esc(D.config.no_real_check || "No real option prices were checked for this index."))));
   },
   rules() {
     const c = D.config;
-    return card("Rules <span>fixed before the test; changing one means a new test</span>", `<ul>${["5-minute candles, acting only on a candle close.", "CALL: SuperTrend(10,3) up, RSI(14) above 70, close above pivot R1 and above the upper Bollinger band (20,2). All four on the same candle.", "PUT: the reverse, with RSI below 30, S1 and the lower band.", `Current-week option ${c.strike_itm_points} points in the money, one lot of ${c.lot_size}.`, "Exit when SuperTrend flips, or at 15:15. No entry after 15:00.", "No trade on expiry day. No 200 EMA filter.", `Up to ${c.max_trades_per_day} trades a day after failed ones; stop for the day after a winner.`, `Stop the test if the total loss reaches ₹${num(c.stop_if_loss_reaches)}. Review after ${c.review_after_trades} trades.`].map(x => `<li>${x}</li>`).join("")}</ul>`)
-      + card("Recording your real premiums", `<ul><li>When TradingView alerts, note the option's price at your buy and at your sell.</li><li>Open <a href="${REPO}/edit/main/data/real_fills.csv">data/real_fills.csv</a> and add one line: <code>trade_id,entry_premium,exit_premium,note</code>. Tap a row on the Trades tab to get the trade id.</li><li>Commit, then <a href="${REPO}/actions/workflows/paper.yml">run the workflow</a>.</li></ul>`)
-      + card("Data", `<div class="bar"><button data-csv="trades">Trades CSV</button><button data-csv="days">Days CSV</button></div><div class="sub">Also in the repository: <a href="${REPO}/tree/main/data">data</a> (ledger, days, candles). "Model" premiums are calculated from the index and India VIX, not quoted. This page places no orders and is not financial advice.</div>`);
+    return card("Rules <span>fixed before the test; changing one means a new test</span>", `<ul>${["5-minute candles, acting only on a candle close.", "CALL: SuperTrend(10,3) up, RSI(14) above 70, close above pivot R1 and above the upper Bollinger band (20,2). All four on the same candle.", "PUT: the reverse, with RSI below 30, S1 and the lower band.", `${c.option_expiry === "monthly" ? "Monthly" : "Current-week"} option ${c.strike_itm_points} points in the money, one lot of ${c.lot_size}.`, "Exit when SuperTrend flips, or at 15:15. No entry after 15:00.", c.option_expiry === "monthly" ? "No trade on the monthly expiry day (last Tuesday of the month; a holiday moves it to the day before). No 200 EMA filter." : "No trade on expiry day. No 200 EMA filter.", `Up to ${c.max_trades_per_day} trades a day after failed ones; stop for the day after a winner.`, `Stop the test if the total loss reaches ₹${num(c.stop_if_loss_reaches)}. Review after ${c.review_after_trades} trades.`].map(x => `<li>${x}</li>`).join("")}</ul>`)
+      + card("Recording your real premiums", `<ul><li>When TradingView alerts, note the option's price at your buy and at your sell.</li><li>Open <a href="${REPO}/edit/main/${DATA_PATH}/real_fills.csv">${DATA_PATH}/real_fills.csv</a> and add one line: <code>trade_id,entry_premium,exit_premium,note</code>. Tap a row on the Trades tab to get the trade id.</li><li>Commit, then <a href="${REPO}/actions/workflows/paper.yml">run the workflow</a>.</li></ul>`)
+      + card("Data", `<div class="bar"><button data-csv="trades">Trades CSV</button><button data-csv="days">Days CSV</button></div><div class="sub">Also in the repository: <a href="${REPO}/tree/main/${DATA_PATH}">${DATA_PATH}</a> (ledger, days, candles). "Model" premiums are calculated from the index and India VIX, not quoted. This page places no orders and is not financial advice.</div>`);
   }
 };
 function csv(name) {
@@ -395,15 +427,19 @@ $("main").addEventListener("click", e => {
   else if (row) {
     if (row.nextElementSibling?.classList.contains("more")) return row.nextElementSibling.remove();
     const t = T.find(x => x.trade_id === row.dataset.row);
-    row.insertAdjacentHTML("afterend", `<tr class="more"><td colspan="11">Trade id <code>${esc(t.trade_id)}</code> · expiry ${esc(t.expiry)} (${t.days_to_expiry} days) · held ${t.minutes} min · India VIX ${num(t.vix)} · best +${num(t.mfe)} and worst -${num(t.mae)} Nifty points · money: before costs ${num(t.gross)}, slippage -${num(t.slippage)}, brokerage + STT + exchange + stamp + GST -${num(t.charges)}, modelled net ${num(t.model_pnl)} · RSI at entry ${num(t.e_rsi)}${t.note ? " · your note: " + esc(t.note) : ""}</td></tr>`);
+    row.insertAdjacentHTML("afterend", `<tr class="more"><td colspan="11">Trade id <code>${esc(t.trade_id)}</code> · expiry ${esc(t.expiry)} (${t.days_to_expiry} days) · held ${t.minutes} min · India VIX ${num(t.vix)} · best +${num(t.mfe)} and worst -${num(t.mae)} ${NAME} points · money: before costs ${num(t.gross)}, slippage -${num(t.slippage)}, brokerage + STT + exchange + stamp + GST -${num(t.charges)}, modelled net ${num(t.model_pnl)} · RSI at entry ${num(t.e_rsi)}${t.note ? " · your note: " + esc(t.note) : ""}</td></tr>`);
   }
 });
 $("main").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("tr.click")) { e.preventDefault(); e.target.click(); } });
 $("main").addEventListener("change", e => { if (e.target.id === "pick") { chartDay = e.target.value; render(); } });
 addEventListener("hashchange", render);
 const load = f => fetch(f + "?t=" + Date.now()).then(r => { if (!r.ok) throw new Error(f + " not found"); return r.json(); });
-Promise.all([load("data.json"), load("backtest.json").catch(() => null), load("charts.json").catch(() => ({}))]).then(([d, b, c]) => {
-  D = d; B = b; C = c; T = d.trades || [];
+Promise.all([load(BASE + "data.json"), load(BASE + "backtest.json").catch(() => null), load(BASE + "charts.json").catch(() => ({})), load(IDX === "nifty" ? "banknifty/data.json" : "data.json").catch(() => null)]).then(([d, b, c, other]) => {
+  D = d; B = b; C = c; T = d.trades || []; OTHER = other;
+  document.title = NAME + " intraday paper"; document.querySelector("h1").textContent = NAME + " intraday paper test";
+  const go = (i, l) => `<a href="${i === "banknifty" ? "?index=banknifty" : "index.html"}${location.hash}" class="${i === IDX ? "sel" : ""}" ${i === IDX ? 'aria-current="page"' : ""}>${l}</a>`;
+  $("switch").innerHTML = go("nifty", "Nifty 50") + go("banknifty", "Bank Nifty");
+  if (IDX === "banknifty") $("notes").innerHTML = `<div class="note">${esc(d.config.pricing_note)}</div>`;
   $("updated").textContent = `Last run ${d.updated}. Paper test only, places no orders.`;
   $("chips").innerHTML = tag(d.status, {RUNNING:"ok", REVIEW:"warn", STOP:"bad"}[d.status] || "") + tag(`${T.length} of ${d.config.review_after_trades} trades`, "");
   render();

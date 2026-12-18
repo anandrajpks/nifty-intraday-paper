@@ -21,8 +21,11 @@ def trade_details(ledger, f, daily):
         p0, p1 = t.get("model_entry"), t.get("model_exit")
         if p0 is not None and p1 is not None and not (pd.isna(p0) or pd.isna(p1)):      # display only: how the net rupees are made up
             lot, pr = S.CFG["lot_size"], S.CFG["pricing"]
+            v0, v1 = p0 * lot, p1 * lot
+            brok, exch = 2 * pr["brokerage_per_order"], pr["exchange_txn"] * (v0 + v1)
             d.update(gross=_r((p1 - p0) * lot), slippage=_r(sum(max(pr["slippage_min_points"], pr["slippage_pct"] * x) for x in (p0, p1)) * lot),
-                     charges=_r(S.fees(p0, True) + S.fees(p1, False)))
+                     charges=_r(S.fees(p0, True) + S.fees(p1, False)), c_brok=_r(brok), c_stt=_r(pr["stt_sell"] * v1), c_exch=_r(exch),
+                     c_stamp=_r(pr["stamp_buy"] * v0), c_gst=_r(pr["gst"] * (brok + exch)), c_sebi=_r((v0 + v1) * 10 / 1e7, 3))
         if a in f.index and b in f.index:
             e, x = f.loc[a], f.loc[b]
             sign = 1 if t["side"] == "CALL" else -1

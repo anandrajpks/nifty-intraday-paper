@@ -1,0 +1,11 @@
+{
+  "name": "Bank Nifty",
+  "forward_start": "2026-12-18",
+  "lot_size": 30,
+  "strike_itm_points": 500,
+  "strike_step": 100,
+  "option_expiry": "monthly",
+  "pricing": {"iv_over_vix_call": 1.2, "iv_over_vix_put": 1.2, "extra_decay_call_per_day": 0.0, "extra_decay_put_per_day": 0.0},
+  "pricing_note": "Rupees are MODELLED, not measured. No Bank Nifty option prices were available to calibrate: implied volatility is assumed to be 1.2 times India VIX and no extra time-decay is added (Nifty's calibrated extra decay is left out). Nifty's model came out close to real prices, but this index has no such check. A real premium written into data/banknifty/real_fills.csv replaces the model for that trade.",
+  "no_real_check": "No real Bank Nifty option prices exist in the public data used here, so the model could not be checked against real quotes the way Nifty's was."
+}

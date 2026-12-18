@@ -1,0 +1,59 @@
+{
+ "updated": "2026-12-17 17:36 IST",
+ "status": "RUNNING",
+ "why": "",
+ "problems": [],
+ "forward_start": "2026-12-18",
+ "config": {
+  "forward_start": "2026-12-18",
+  "lot_size": 30,
+  "strike_itm_points": 500,
+  "max_trades_per_day": 5,
+  "stop_after_winning_trade": true,
+  "skip_expiry_day": true,
+  "holidays": [
+   "2026-11-10",
+   "2026-11-24",
+   "2026-12-25"
+  ],
+  "stop_if_loss_reaches": 110000,
+  "review_after_trades": 50,
+  "pricing": {
+   "iv_over_vix_call": 1.2,
+   "iv_over_vix_put": 1.2,
+   "extra_decay_call_per_day": 0.0,
+   "extra_decay_put_per_day": 0.0,
+   "slippage_min_points": 0.5,
+   "slippage_pct": 0.0025,
+   "brokerage_per_order": 20,
+   "stt_sell": 0.0015,
+   "exchange_txn": 0.000355,
+   "stamp_buy": 3e-05,
+   "gst": 0.18,
+   "risk_free": 0.065
+  },
+  "name": "Bank Nifty",
+  "strike_step": 100,
+  "option_expiry": "monthly",
+  "pricing_note": "Rupees are MODELLED, not measured. No Bank Nifty option prices were available to calibrate: implied volatility is assumed to be 1.2 times India VIX and no extra time-decay is added (Nifty's calibrated extra decay is left out). Nifty's model came out close to real prices, but this index has no such check. A real premium written into data/banknifty/real_fills.csv replaces the model for that trade.",
+  "no_real_check": "No real Bank Nifty option prices exist in the public data used here, so the model could not be checked against real quotes the way Nifty's was."
+ },
+ "totals": {
+  "trades": 0,
+  "days": 0
+ },
+ "levels": {
+  "close": 63610.0,
+  "r1": 63816.33,
+  "s1": 62878.18,
+  "rsi": 56.0,
+  "bb_up": 63680.68,
+  "bb_lo": 63489.14,
+  "st_line": 63437.62,
+  "time": "2026-12-17 15:30",
+  "trend": "UP"
+ },
+ "today": [],
+ "trades": [],
+ "days": []
+}
