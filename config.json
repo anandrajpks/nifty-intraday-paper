@@ -5,7 +5,7 @@
   "max_trades_per_day": 5,
   "stop_after_winning_trade": true,
   "skip_expiry_day": true,
-  "holidays": ["2026-11-10", "2026-11-24", "2026-12-25"],
+  "holidays": ["2026-11-10", "2026-11-24", "2026-12-25", "2027-10-29"],
   "stop_if_loss_reaches": 110000,
   "review_after_trades": 50,
   "pricing": {
